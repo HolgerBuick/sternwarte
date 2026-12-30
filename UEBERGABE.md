@@ -3,6 +3,10 @@
 ## Stand (30.12.2026)
 Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, Landeplätze, Flug von Apollo 11, Suche, Installieren, offline.
 
+## Zuerst, falls noch offen
+1. GitHub Pages für `sternwarte` einschalten (Holger: Settings → Pages → Branch `main`, Ordner `/`). Prüfen: <https://holgerbuick.github.io/sternwarte/> lädt.
+2. Erst danach den Einbau in den Baukasten veröffentlichen. Er ist fertig und geprüft und liegt in `build/baukasten.patch`: in `baukasten` `git am ../sternwarte/build/baukasten.patch`, `python3 tests/bezuege.py`, `node tests/pruefe.mjs`, pushen. Danach Patch und diesen Abschnitt hier löschen.
+
 ## Was der Baukasten nutzt (nicht umbenennen)
 - Adresse `…/sternwarte/#himmel/<id>`; ohne `#` erscheint das Sonnensystem.
 - Kennungen: alle `id` in `daten/himmel.json`. Einmal vergeben, bleiben sie.
