@@ -1,1 +1,16 @@
-# sternwarte
+# Sternwarte
+
+Sonnensystem, Mond und Apollo 11 in 3D, als Modul für den [Baukasten](https://github.com/HolgerBuick/baukasten).
+Läuft als Webseite am Handy und am PC: <https://holgerbuick.github.io/sternwarte/>
+
+- **Sonnensystem:** Planeten an ihrer richtigen Stelle, für jedes Datum; die Zeit kann laufen.
+- **Planeten aus der Nähe:** drehen, vergrößern; der Mond mit Gebirgen und Kratern (NASA-Höhendaten) und den Landeplätzen.
+- **Apollo 11:** der ganze Flug vom Start bis zur Wasserung, mit Zeitregler und Stationen.
+
+Wie es weitergeht: [UEBERGABE.md](UEBERGABE.md). Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
+
+## Quellen
+- Oberflächen: [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0); Mond: NASA Scientific Visualization Studio, CGI Moon Kit.
+- Planetenbahnen: Bahnelemente von JPL (E. M. Standish); Mondorte 1969: JPL Horizons.
+- Apollo-11-Bahn: nachgerechnet aus den Zeiten des Missionsberichts und den Mondorten (kein Funkprotokoll).
+- [three.js](https://threejs.org) (MIT).

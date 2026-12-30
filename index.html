@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1320">
+<meta name="description" content="Sonnensystem, Mond und der Flug von Apollo 11 in 3D.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1+O5jPtxF4DBmYTatO8amLQ97fVn0YKQkv0HvMze2wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<title>Sternwarte · Sonnensystem, Mond und Apollo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="bilder/icon-192.png">
+<script src="aussehen.js"></script>
+<script src="menue.js"></script>
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">{ "imports":{ "three":"./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<main id="buehne" aria-label="3D-Ansicht. Ziehen dreht, zwei Finger vergrößern."></main>
+<header>
+  <span class="hb-name">Sternwarte</span>
+  <span class="rechts"><hb-suche platz="z. B. Saturn, Apollo, Tycho"></hb-suche><a class="bk-knopf" id="kasten" target="_blank" rel="noopener" aria-label="Im Baukasten öffnen" title="Im Baukasten öffnen" href="https://holgerbuick.github.io/baukasten/?apps=sternwarte"><svg viewBox="0 0 512 512" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none"><rect width="512" height="512" rx="112" fill="#1f5fbf"/><path fill="#ffc93c" d="M142 116h78v38h72v-38h78v38h36v116H106V154h36z"/><path fill="#fff" d="M106 270h150v116H106z"/><path fill="#c8302b" d="M256 270h150v116H256z"/></svg></a>
+  <button type="button" class="hb-rund hb-mehr" id="mehr" aria-haspopup="dialog" aria-label="Menü">⋯</button></span>
+</header>
+<footer>
+  <section id="karte" aria-live="polite" hidden>
+    <button type="button" id="zuKarte" class="hb-zu" aria-label="Schließen">✕</button>
+    <div id="inhalt"></div>
+  </section>
+  <div id="zeit" hidden>
+    <input type="range" id="regler" min="0" step="60" aria-label="Zeit im Flug">
+    <span id="uhr"></span>
+    <div class="zeile">
+      <button type="button" id="davor" aria-label="Vorige Station">‹</button>
+      <button type="button" id="los" aria-label="Abspielen"></button>
+      <button type="button" id="danach" aria-label="Nächste Station">›</button>
+      <input type="date" id="tag" min="1800-01-01" max="2050-12-31" aria-label="Datum">
+      <button type="button" id="heute">Heute</button>
+      <select id="tempo" aria-label="Tempo"></select>
+    </div>
+  </div>
+  <nav id="blicke" class="hb-werk" aria-label="Blick" hidden>
+    <button type="button" data-blick="alles">Alles</button><button type="button" data-blick="erde">Erde</button><button type="button" data-blick="mond">Mond</button><button type="button" data-blick="schiff">Schiff</button>
+  </nav>
+  <nav id="arten" class="hb-werk" aria-label="Bereich">
+    <button type="button" data-id="sonnensystem">Sonnensystem</button><button type="button" data-id="mond">Mond</button><button type="button" data-id="apollo-11">Apollo 11</button>
+  </nav>
+</footer>
+<p id="laden">Wird geladen …</p>
+
+<dialog id="menue" aria-label="Menü">
+  <div class="kopf"><h2>Sternwarte</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
+  <hb-menue name="Sternwarte"></hb-menue>
+  <p>Ziehen dreht das Bild, zwei Finger (oder das Mausrad) vergrößern. Planeten, Orte und Namen lassen sich antippen.</p>
+  <p>Im Sonnensystem sind Abstände und Größen gestaucht. Die Stellung der Planeten ist mit den <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Näherungsformeln der NASA</a> gerechnet (1800 bis 2050), die des Mondes dort nur ungefähr.</p>
+  <p>Die Berge auf dem Mond sind gemessen und hier dreifach überzeichnet.</p>
+  <p>Der Flug von Apollo 11 ist nachgerechnet: Zeiten aus dem Missionsbericht, Mondbahn von <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>. Die Linien sind eine gute Näherung, keine Messung.</p>
+  <p>Bilder: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Mond: <a href="https://svs.gsfc.nasa.gov/4720">NASA Scientific Visualization Studio</a>. 3D-Darstellung mit <a href="lib/three-LICENSE">three.js (MIT-Lizenz)</a>.</p>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

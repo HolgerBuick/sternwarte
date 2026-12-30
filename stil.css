@@ -1,0 +1,58 @@
+:root { color-scheme:dark; --text:#eef2fb; --leise:#9fabc4; --feld:#171f33ee; --rand:#2e3a58; --akzent:#8ab4ff; --auf-akzent:#08152f; --blatt:#121a2c; --grund:#0d1320; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { margin:0; height:100%; overflow:hidden; }
+body { background:#05070d; color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color:transparent; }
+#buehne { position:fixed; inset:0; }
+canvas { display:block; touch-action:none; }
+button, .knopf, input, select { font:inherit; color:inherit; }
+button, .knopf { min-height:44px; padding:8px 14px; border:1px solid var(--rand); border-radius:8px; background:var(--feld); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+button[aria-pressed=true] { background:var(--akzent); border-color:var(--akzent); color:var(--auf-akzent); }
+:focus-visible { outline:3px solid var(--akzent); outline-offset:2px; }
+header { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events:none; }
+header button { pointer-events:auto; }
+header .hb-name { pointer-events:auto; color:#eef2fb; text-shadow:0 1px 4px #000; }
+#schilder { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.schild { position:absolute; left:0; top:0; min-height:0; padding:1px 6px; border:0; border-radius:8px; background:#05070db0; color:#eef2fb; font-size:12px; line-height:1.4; white-space:nowrap; pointer-events:auto; }
+.schild.krater { color:#b9c3da; font-style:italic; }
+.schild.schiff { color:#7fe9df; }
+.schild.gewaehlt { background:#1ad9ff; color:#04222b; font-style:normal; }
+footer { position:fixed; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events:none; }
+footer > * { pointer-events:auto; width:100%; max-width:520px; }
+#karte { position:relative; background:var(--feld); border:1px solid var(--rand); border-radius:12px; padding:10px 14px; max-height:31vh; overflow:auto; overscroll-behavior:contain; }
+#karte h1 { margin:0; padding-right:40px; font-size:18px; line-height:1.25; }
+#karte p { margin:4px 0 0; }
+#zuKarte { position:absolute; top:4px; right:4px; }
+dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:8px 0 0; font-size:14px; }
+dt { color:var(--leise); } dd { margin:0; }
+.leise { color:var(--leise); font-size:13px; font-weight:400; }
+.reihe { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+#karte .reihe button { min-height:38px; padding:5px 12px; font-size:14px; }
+#zeit { background:var(--feld); border:1px solid var(--rand); border-radius:12px; padding:6px 8px; display:flex; flex-direction:column; gap:2px; text-align:center; }
+#regler { width:100%; height:28px; margin:0; accent-color:var(--akzent); }
+#uhr { font-size:13px; color:var(--leise); font-variant-numeric:tabular-nums; }
+.zeile { display:flex; gap:6px; justify-content:center; }
+.zeile > * { min-width:44px; }
+.zeile button { padding:4px 10px; }
+#tag { min-width:0; flex:1; min-height:44px; padding:0 8px; border:1px solid var(--rand); border-radius:8px; background:var(--grund); }
+#tempo { min-height:44px; padding:0 8px; border:1px solid var(--rand); border-radius:8px; background:var(--feld); }
+.hb-werk button { flex:1 1 0; min-width:0; padding:4px; font-size:14px; }
+#laden { position:fixed; inset:45% 0 auto; text-align:center; color:#9fabc4; margin:0; }
+dialog { width:min(520px, 100% - 16px); height:min(640px, 100% - 16px); max-width:none; max-height:none; padding:0 14px 14px; border:1px solid var(--rand); border-radius:12px; background:var(--blatt); color:var(--text); overflow:auto; overscroll-behavior:contain; }
+dialog::backdrop { background:#000a; }
+#menue { height:max-content; max-height:calc(100% - 16px); }
+#menue a { color:var(--akzent); }
+.kopf { position:sticky; top:0; display:flex; align-items:center; gap:8px; padding:12px 0 8px; background:var(--blatt); }
+/* Klein eingebettet, etwa im Baukasten: Hier zählt das Bild. */
+.klein-drin #karte, .klein-drin #arten, .klein-drin #blicke, .klein-drin #uhr, .klein-drin #regler, .klein-drin #tag, .klein-drin #heute, .klein-drin #tempo { display:none; }
+.klein-drin #zeit { width:auto; align-self:center; padding:2px 6px; }
+.klein-drin button { min-height:36px; padding:4px 12px; }
+/* Am Handy quer und am Rechner: Karte und Zeit stehen links, das Bild bekommt die Höhe */
+@media (min-width:900px) { footer { align-items:flex-start; padding-left:12px; } footer > * { max-width:400px; } #karte { max-height:50vh; } }
+/* Der Knopf in den Baukasten sieht in allen Apps gleich aus (dort VERTRAG.md, „Gemeinsame Bedienung“) */
+.bk-knopf { display:inline-flex; align-items:center; justify-content:center; flex:none; box-sizing:border-box; width:44px; height:44px; padding:0; border-radius:50%; font-size:20px; line-height:1; text-decoration:none; } .bk-knopf[hidden] { display:none; }
+.bk-knopf { border:1px solid var(--rand); background:var(--feld); color:inherit; pointer-events:auto; }
+.rechts { display:flex; gap:8px; margin-left:auto; }
+/* Hell oder dunkel: aussehen.js. Der Himmel bleibt dunkel, hell wird alles drumherum. */
+html[data-theme=light] { color-scheme:light; --text:#1b2234; --leise:#545f78; --feld:#ffffffee; --rand:#c6cfe2; --akzent:#1f5fbf; --auf-akzent:#fff; --blatt:#f6f8fd; --grund:#fff; }
+.aussehen button { flex:1; }
