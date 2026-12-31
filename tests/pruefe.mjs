@@ -34,7 +34,7 @@ pruefe('Apollo 11: Die Bahn passt zum Missionsbericht und läuft nie durch Erde 
 });
 pruefe('Speicherliste in sw.js nennt nur vorhandene Dateien, und alle Skripte, Daten und Bilder', async () => {
   const liste = [...readFileSync(new URL('sw.js', WURZEL), 'utf8').split('DATEIEN = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  for (const f of liste) assert(f === './' || existsSync(new URL(f, WURZEL)), f);
+  for (const f of liste) assert(f === './' || existsSync(new URL(f.startsWith('/baukasten/') ? '..' + f : f, WURZEL)), f);
   const { readdirSync } = await import('node:fs');
   for (const o of ['js', 'daten', 'bilder', 'lib']) for (const f of readdirSync(new URL(o, WURZEL))) assert(liste.includes(o + '/' + f), o + '/' + f);
 });

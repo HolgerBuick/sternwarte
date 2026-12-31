@@ -13,7 +13,7 @@
 ## Code
 - Statische Seite (GitHub Pages), nichts wird zur Laufzeit gebaut. `index.html`, `stil.css`, `js/`, `lib/` (three.js).
 - `daten/` ist erzeugt, nie von Hand ändern: `python3 build/himmel.py` (Dinge und Texte), `python3 build/apollo.py` (Flugbahn, dauert Minuten), `python3 build/bilder.py` (Oberflächenbilder).
-- `aussehen.js` und `menue.js` sind in allen Apps gleich: nicht nur hier ändern.
+- `aussehen.js`, `menue.js`, `stand.js` werden nicht kopiert, sondern aus `/baukasten/` geladen (Tests: Ordner `../baukasten`). Was auf alle Geräte mitgeht, steht in `stand.js` im Verzeichnis; neue Schlüssel dort eintragen.
 - Bei neuen Dateien: Liste und Nummer in `sw.js`. Ändert sich das Skript für die Importmap in `index.html`, auch dessen Prüfsumme in der CSP.
 
 ## Gehört zum Baukasten
