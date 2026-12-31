@@ -18,6 +18,7 @@
 
 ## Gehört zur Konsole
 **Vertrag** (Konsole, `VERTRAG.md`, „Die Konsole und ihre Apps“): Diese App läuft auch allein, wird aber zuerst für die Konsole entworfen und geprüft. Fertig ist sie erst, wenn sie dort läuft.
+**Daten ergänzen** (Texte, Bilder, Videos, Ton, Modelle, Aufnahmen): erst `DATEN.md` in der Konsole (`HolgerBuick/baukasten`) lesen. Dort stehen die Schritte, was in den anderen Apps nachzuziehen ist, und was noch fehlt.
 Dieses Modul läuft allein und in der Konsole (`HolgerBuick/baukasten`, dort `VERTRAG.md`, „Fremde Seiten“).
 Was die Konsole von hier nutzt (Adresse, Kennungen, Meldungen), steht in `UEBERGABE.md`. Ändert sich das, dort und in der Konsole nachziehen.
 Auch **Neues** zählt: Ein neues Ding braucht dort `python3 inhalte/bau.py` und, wenn eine andere App denselben Stoff kennt, eine Zeile in `inhalte/querverweise.json`. Danach `python3 tests/bezuege.py`.
