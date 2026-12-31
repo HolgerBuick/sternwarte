@@ -1,9 +1,9 @@
 # Übergabe
 
 ## Stand (30.12.2026)
-Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, Landeplätze, Flug von Apollo 11, Suche, Installieren, offline. Veröffentlicht unter <https://holgerbuick.github.io/sternwarte/> und im Baukasten eingebaut.
+Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, Landeplätze, Flug von Apollo 11, Suche, Installieren, offline. Veröffentlicht unter <https://holgerbuick.github.io/sternwarte/> und in der Konsole eingebaut.
 
-## Was der Baukasten nutzt (nicht umbenennen)
+## Was die Konsole nutzt (nicht umbenennen)
 - Adresse `…/sternwarte/#himmel/<id>`; ohne `#` erscheint das Sonnensystem.
 - Kennungen: alle `id` in `daten/himmel.json`. Einmal vergeben, bleiben sie.
 - Meldungen an die Hülle: `bereit`, `gewaehlt {id:'himmel/<id>'}` (nur beim eigenen Antippen), `platz {ganz}`, `offline {fertig,gesamt}` (siehe `js/baukasten.js`, `js/app.js`).

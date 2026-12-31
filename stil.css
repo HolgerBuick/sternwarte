@@ -43,13 +43,13 @@ dialog::backdrop { background:#000a; }
 #menue { height:max-content; max-height:calc(100% - 16px); }
 #menue a { color:var(--akzent); }
 .kopf { position:sticky; top:0; display:flex; align-items:center; gap:8px; padding:12px 0 8px; background:var(--blatt); }
-/* Klein eingebettet, etwa im Baukasten: Hier zählt das Bild. */
+/* Klein eingebettet, etwa in der Konsole: Hier zählt das Bild. */
 .klein-drin #karte, .klein-drin #arten, .klein-drin #blicke, .klein-drin #uhr, .klein-drin #regler, .klein-drin #tag, .klein-drin #heute, .klein-drin #tempo { display:none; }
 .klein-drin #zeit { width:auto; align-self:center; padding:2px 6px; }
 .klein-drin button { min-height:36px; padding:4px 12px; }
 /* Am Handy quer und am Rechner: Karte und Zeit stehen links, das Bild bekommt die Höhe */
 @media (min-width:900px) { footer { align-items:flex-start; padding-left:12px; } footer > * { max-width:400px; } #karte { max-height:50vh; } }
-/* Der Knopf in den Baukasten sieht in allen Apps gleich aus (dort VERTRAG.md, „Gemeinsame Bedienung“) */
+/* Der Knopf in die Konsole sieht in allen Apps gleich aus (dort VERTRAG.md, „Gemeinsame Bedienung“) */
 .bk-knopf { display:inline-flex; align-items:center; justify-content:center; flex:none; box-sizing:border-box; width:44px; height:44px; padding:0; border-radius:50%; font-size:20px; line-height:1; text-decoration:none; } .bk-knopf[hidden] { display:none; }
 .bk-knopf { border:1px solid var(--rand); background:var(--feld); color:inherit; pointer-events:auto; }
 .rechts { display:flex; gap:8px; margin-left:auto; }

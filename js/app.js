@@ -130,7 +130,7 @@ for (const k of $('#blicke').children) k.onclick = () => { blick = k.dataset.bli
 for (const k of $('#arten').children) k.onclick = () => { waehle(k.dataset.id); if (modus === 'flug') maleBlicke(); };
 $('#zuKarte').onclick = () => { zu = true; male(); szene.groesse(); };
 
-// Suche (Lupe oben: menue.js, im Baukasten fragt dessen Suchfeld dasselbe)
+// Suche (Lupe oben: menue.js, in der Konsole fragt dessen Suchfeld dasselbe)
 let finde;
 window.hbSuche = text => Object.assign(finde ? finde(text).map(({ ding:d, guete, auch }) => ({ name:d.name, text:{ system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', landung:'Landung auf dem Mond', krater:'Auf dem Mond' }[d.art], id:P + d.id, guete, auch, tu:() => { waehle(d.id); if (modus === 'flug') maleBlicke(); } })) : [], { laedt:!finde });
 window.hbSuche.alles = true;
@@ -153,7 +153,7 @@ function vonAdresse() {
 }
 function adresse() {
   const neu = '#' + P + wahl; if (location.hash === neu) return;
-  // Allein gilt: eine andere Wahl ist ein Schritt, zurück geht es mit der Zurück-Taste (im Baukasten führt der die Schritte)
+  // Allein gilt: eine andere Wahl ist ein Schritt, zurück geht es mit der Zurück-Taste (in der Konsole führt der die Schritte)
   if (!DRIN && location.hash.startsWith('#' + P)) history.pushState(null, '', neu); else history.replaceState(history.state, '', neu);
 }
 

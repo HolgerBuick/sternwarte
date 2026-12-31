@@ -77,7 +77,7 @@ pruefe('Jedes Ding lässt sich über die Adresse öffnen; Unbekanntes führt ins
   for (const d of lies('daten/himmel.json').dinge) { await p.evaluate(id => location.hash = '#himmel/' + id, d.id); await p.waitForFunction(id => sternwarte.wahl === id, d.id, { timeout:20000 }); }
   await p.evaluate(() => location.hash = '#himmel/gibtsnicht'); await steht(p, 'sonnensystem', 'system');
 });
-pruefe('Im Rahmen: meldet „bereit“ und Angetipptes, folgt der Adresse, ohne zurückzumelden; kein Lego-Knopf', async p => {
+pruefe('Im Rahmen: meldet „bereit“ und Angetipptes, folgt der Adresse, ohne zurückzumelden; kein Konsolen-Knopf', async p => {
   await p.goto('http://localhost:8822/rahmen?h=700'); const f = p.frameLocator('#f'), r = p.frames()[1];
   await p.waitForFunction(() => gehoert.some(m => m.method === 'bereit'), null, { timeout:60000 });
   assert(!await f.locator('#kasten').isVisible());

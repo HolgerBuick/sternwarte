@@ -1,6 +1,6 @@
 # Sternwarte
 
-Sonnensystem, Mond und Apollo 11 in 3D, als Modul für den [Baukasten](https://github.com/HolgerBuick/baukasten).
+Sonnensystem, Mond und Apollo 11 in 3D, als Modul für die [Konsole](https://github.com/HolgerBuick/baukasten).
 Läuft als Webseite am Handy und am PC: <https://holgerbuick.github.io/sternwarte/>
 
 - **Sonnensystem:** Planeten an ihrer richtigen Stelle, für jedes Datum; die Zeit kann laufen.

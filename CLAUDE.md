@@ -16,10 +16,11 @@
 - `aussehen.js`, `menue.js`, `stand.js` werden nicht kopiert, sondern aus `/baukasten/` geladen (Tests: Ordner `../baukasten`). Was auf alle Geräte mitgeht, steht in `stand.js` im Verzeichnis; neue Schlüssel dort eintragen.
 - Bei neuen Dateien: Liste und Nummer in `sw.js`. Ändert sich das Skript für die Importmap in `index.html`, auch dessen Prüfsumme in der CSP.
 
-## Gehört zum Baukasten
-Dieses Modul läuft allein und im Baukasten (`HolgerBuick/baukasten`, dort `VERTRAG.md`, „Fremde Seiten“).
-Was der Baukasten von hier nutzt (Adresse, Kennungen, Meldungen), steht in `UEBERGABE.md`. Ändert sich das, dort und im Baukasten nachziehen.
+## Gehört zur Konsole
+**Vertrag** (Konsole, `VERTRAG.md`, „Die Konsole und ihre Apps“): Diese App läuft auch allein, wird aber zuerst für die Konsole entworfen und geprüft. Fertig ist sie erst, wenn sie dort läuft.
+Dieses Modul läuft allein und in der Konsole (`HolgerBuick/baukasten`, dort `VERTRAG.md`, „Fremde Seiten“).
+Was die Konsole von hier nutzt (Adresse, Kennungen, Meldungen), steht in `UEBERGABE.md`. Ändert sich das, dort und in der Konsole nachziehen.
 Auch **Neues** zählt: Ein neues Ding braucht dort `python3 inhalte/bau.py` und, wenn eine andere App denselben Stoff kennt, eine Zeile in `inhalte/querverweise.json`. Danach `python3 tests/bezuege.py`.
 
 ## Suche
-Die Lupe oben (`<hb-suche>`) und das Suchfeld des Baukastens fragen beide `window.hbSuche`. Andere Namen (`auch`) stehen in `build/himmel.py`.
+Die Lupe oben (`<hb-suche>`) und das Suchfeld der Konsole fragen beide `window.hbSuche`. Andere Namen (`auch`) stehen in `build/himmel.py`.

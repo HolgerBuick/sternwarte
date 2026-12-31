@@ -1,6 +1,6 @@
 """Alles, was die App zeigen kann: python3 build/himmel.py  ->  daten/himmel.json
 
-Hier werden Namen und Texte gepflegt. Kennung im Baukasten: himmel/<id>. Kennungen nie umbenennen.
+Hier werden Namen und Texte gepflegt. Kennung in der Konsole: himmel/<id>. Kennungen nie umbenennen.
 `auch` sind weitere Namen für die Suche."""
 import json, os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
