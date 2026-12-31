@@ -1,2 +1,2 @@
-{"name":"Sternwarte","short_name":"Sternwarte","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#05070d","theme_color":"#0d1320",
+{"name":"Observatory","short_name":"Observatory","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#05070d","theme_color":"#0d1320",
 "icons":[{"src":"bilder/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"bilder/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

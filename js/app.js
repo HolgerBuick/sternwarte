@@ -76,7 +76,7 @@ function maleKarte() {
 function male() {
   if (!wahl) return;
   const d = nach.get(wahl), titel = modus === 'flug' ? 'Apollo 11' : d.name;
-  document.title = titel + ' · Sternwarte';
+  document.title = titel + ' · Observatory';
   maleKarte(); $('#karte').hidden = zu;
   for (const k of document.querySelectorAll('#arten button')) k.setAttribute('aria-pressed', k.dataset.id === (modus === 'system' ? 'sonnensystem' : modus === 'flug' ? 'apollo-11' : koerper));
   $('#zeit').hidden = modus === 'globus'; $('#blicke').hidden = modus !== 'flug';
