@@ -32,6 +32,21 @@ pruefe('Ceres, Vesta, Halley stehen, wo sie laut Horizons stehen: höchstens 1 G
     assert(w < 1, `${n} ${jd}: ${w.toFixed(2)} Grad`);
   }
 });
+pruefe('Kompass: wie durch eine Kamera, der Horizont bleibt gerade und Sterne bleiben darauf liegen', async p => {
+  await dunkel(p);
+  // Der Prüfbrowser hat keine Sensoren und erlaubt sie nicht: nachgestellt
+  await p.evaluate(() => DeviceOrientationEvent.requestPermission = async () => 'granted'); await p.locator('#kompass').click(); await p.waitForFunction(() => sternwarte.himmel.horcher);
+  for (const [beta, gamma] of [[100, 0], [70, 25], [125, -20]]) {
+    // mehrmals, bis die Dämpfung angekommen ist
+    const lage = await p.evaluate(async ([beta, gamma]) => {
+      for (let i = 0; i < 150; i++) { dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha:30, beta, gamma, absolute:true })); }
+      return sternwarte.himmel.lage;
+    }, [beta, gamma]);
+    const soll = blickAus(30, beta, gamma, 0);
+    for (const n of ['f', 'r', 'o']) soll[n].forEach((x, i) => assert(Math.abs(x - lage[n][i]) < .001, n));
+    await p.waitForTimeout(100); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/kompass-${beta}.png` });
+  }
+});
 pruefe('Begriffe aus dem Buch: Jedes Beispiel gibt es, als Ding oder als Punkt am Himmel', async () => {
   const d = lies('daten/himmel.json').dinge, s = lies('daten/sterne.json'), ids = new Set([...d.map(x => x.id), ...Object.keys(s.orte), ...s.sterne.map(x => x[5]).filter(Boolean)]);
   for (const x of d.filter(x => x.art === 'begriff')) assert(ids.has(x.zeigt), x.id);

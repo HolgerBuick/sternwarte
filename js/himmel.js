@@ -19,7 +19,7 @@ export class Himmel {
     this.sterne = daten.sterne.map(s => ({ v:R.vomRektaszension(s[0], s[1]), m:s[2], farbe:FARBE(s[3]), name:s[4], ding:s[5] }));
     this.bilder = daten.bilder.map(b => ({ ...b, v:R.vomRektaszension(...b.ort), linien:b.linien.map(l => l.map(p => R.vomRektaszension(...p))) }));
     this.orte = Object.entries(daten.orte).map(([id, [ra, dek, name, still]]) => ({ id, name, still, v:R.vomRektaszension(ra, dek) }));
-    this.az = 180; this.hoch = 25; this.feld = 100; this.linien = true; this.sats = []; this.wahl = null; this.ziele = [];
+    this.az = 180; this.hoch = 25; this.feld = 100; this.feldKompass = 55; this.linien = true; this.sats = []; this.wahl = null; this.ziele = [];
     const finger = new Map(); let weg = 0, abstand = 0;
     const weit = () => { const [a, b] = [...finger.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     this.c.onpointerdown = e => { this.c.setPointerCapture(e.pointerId); finger.set(e.pointerId, [e.clientX, e.clientY]); weg = finger.size > 1 ? 99 : 0; if (finger.size === 2) abstand = weit(); };
@@ -38,7 +38,11 @@ export class Himmel {
     this.c.onwheel = e => { e.preventDefault(); this.vergroessere(Math.exp(e.deltaY / 800)); };
     new ResizeObserver(() => this.male()).observe(ziel);
   }
-  vergroessere(um) { this.feld = Math.min(140, Math.max(25, this.feld * um)); this.male(); }
+  vergroessere(um) {
+    if (this.lage) this.feldKompass = Math.min(80, Math.max(25, this.feldKompass * um));
+    else this.feld = Math.min(140, Math.max(25, this.feld * um));
+    this.male();
+  }
   /** Neue Zeit oder neuer Ort */
   stelle(ms, ort) {
     this.ms = ms; this.ort = ort;
@@ -65,16 +69,18 @@ export class Himmel {
     const c = this.c, b = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio, 2); if (!b || !h || !this.h) return;
     if (c.width !== Math.round(b * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(b * dpr); c.height = Math.round(h * dpr); }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Blickrichtung: vorn, rechts, oben. Projektion „stereografisch“, die verzerrt Sternbilder am wenigsten
+    // Blickrichtung: vorn, rechts, oben. Beim Ziehen Projektion „stereografisch“, die verzerrt Sternbilder am wenigsten.
+    // Mit Kompass wie durch eine Kamera: Horizont und alle Linien am Himmel bleiben gerade
+    const kamera = !!this.lage, feld = kamera ? this.feldKompass : this.feld;
     const f = this.lage?.f ?? kugel(this.az, this.hoch), r = this.lage?.r ?? [Math.cos(this.az * RAD), -Math.sin(this.az * RAD), 0], o = this.lage?.o ?? kreuz(r, f);
-    const rand = this.rand(), mx = b / 2, my = (h + rand.oben - rand.unten) / 2, s = Math.min(b, h) / (4 * Math.tan(this.feld * RAD / 4));
-    const wo = v => { const z = punktmal(v, f); if (z < -.35) return null; const k = 2 / (1 + z) * s; return [mx + punktmal(v, r) * k, my - punktmal(v, o) * k]; };
+    const rand = this.rand(), mx = b / 2, my = (h + rand.oben - rand.unten) / 2, s = Math.min(b, h) / (kamera ? 2 * Math.tan(feld * RAD / 2) : 4 * Math.tan(feld * RAD / 4));
+    const wo = v => { const z = punktmal(v, f); if (z < (kamera ? .15 : -.35)) return null; const k = (kamera ? 1 / z : 2 / (1 + z)) * s; return [mx + punktmal(v, r) * k, my - punktmal(v, o) * k]; };
     const drin = (p, um = 20) => p && p[0] > -um && p[0] < b + um && p[1] > -um && p[1] < h + um;
     const sonne = this.wandler[0].v, sonnenhoehe = Math.asin(sonne[2]) / RAD;
     // Himmelsfarbe nach dem Stand der Sonne: Nacht, Dämmerung, Tag
     const tag = (sonnenhoehe + 12) / 18, grund = mische([5, 7, 13], [78, 128, 196], tag);
     g.fillStyle = `rgb(${grund})`; g.fillRect(0, 0, b, h);
-    const schwach = Math.max(0, Math.min(1, -(sonnenhoehe + 2) / 8)), grenze = 3.2 + 2.3 * schwach + (this.feld < 60 ? 1 : 0);
+    const schwach = Math.max(0, Math.min(1, -(sonnenhoehe + 2) / 8)), grenze = 3.2 + 2.3 * schwach + (feld < 60 ? 1 : 0);
     this.ziele = []; const belegt = [];
     const schrift = (text, x, y, farbe, groesse = 12, immer = false) => {
       g.font = `${groesse}px system-ui, sans-serif`; const w = g.measureText(text).width;
@@ -96,11 +102,15 @@ export class Himmel {
       g.fillStyle = st.farbe; g.beginPath(); g.arc(p[0], p[1], gross, 0, 7); g.fill(); g.globalAlpha = 1;
       if (st.name) this.ziele.push({ id:st.ding ?? st.name, art:'stern', name:st.name, ding:st.ding, v:this.h.sterne[i], hell:st.m, x:p[0], y:p[1] });
     });
-    // Boden: Der Horizont ist in dieser Projektion ein Kreis
-    const nx = r[2], ny = o[2], nz = f[2];
+    // Boden: Der Horizont ist stereografisch ein Kreis, durch die Kamera eine Gerade
+    const nx = r[2], ny = o[2], nz = f[2], l = Math.hypot(nx, ny);
     g.beginPath();
-    if (Math.abs(nz) < 1e-3) { const l = Math.hypot(nx, ny) || 1, ux = nx / l, uy = ny / l, weit = 4 * (b + h), x0 = mx, y0 = my;
-      g.moveTo(x0 - uy * weit, y0 - ux * weit); g.lineTo(x0 + uy * weit, y0 + ux * weit); g.lineTo(x0 + uy * weit - ux * weit, y0 + ux * weit + uy * weit); g.lineTo(x0 - uy * weit - ux * weit, y0 - ux * weit + uy * weit); g.closePath();
+    if (kamera || Math.abs(nz) < 1e-3) {
+      if (l < 1e-6) { if (nz < 0) g.rect(0, 0, b, h); }   // senkrecht nach unten oder oben
+      else {
+        const ux = nx / l, uy = ny / l, ab = kamera ? nz / l * s : 0, x0 = mx - ux * ab, y0 = my + uy * ab, weit = 4 * (b + h) + 2 * Math.abs(ab);
+        g.moveTo(x0 - uy * weit, y0 - ux * weit); g.lineTo(x0 + uy * weit, y0 + ux * weit); g.lineTo(x0 + uy * weit - ux * weit, y0 + ux * weit + uy * weit); g.lineTo(x0 - uy * weit - ux * weit, y0 - ux * weit + uy * weit); g.closePath();
+      }
     } else { const x = mx + 2 * nx / nz * s, y = my - 2 * ny / nz * s; g.arc(x, y, 2 / Math.abs(nz) * s, 0, 7); if (nz > 0) g.rect(-1e5, -1e5, 2e5, 2e5); }
     g.fillStyle = `rgba(${mische([14, 19, 16], [46, 60, 44], tag)},.88)`; g.fill('evenodd');
     g.strokeStyle = '#7d9270'; g.lineWidth = 1.5; g.beginPath(); let vor = null;
@@ -126,7 +136,7 @@ export class Himmel {
       }
       else { if (w.id === 'sonne') { g.shadowColor = w.farbe; g.shadowBlur = 24; } g.fillStyle = w.farbe; g.beginPath(); g.arc(p[0], p[1], gross, 0, 7); g.fill(); g.shadowBlur = 0; }
       // Uranus und Neptun sieht man mit bloßem Auge nicht: Namen erst beim Heranfahren
-      if (!['uranus', 'neptun'].includes(w.id) || this.feld < 70 || this.wahl === w.id) schrift(w.name, p[0], p[1] - gross - 9, this.wahl === w.id ? '#1ad9ff' : '#fff', 13, true); g.globalAlpha = 1;
+      if (!['uranus', 'neptun'].includes(w.id) || feld < 70 || this.wahl === w.id) schrift(w.name, p[0], p[1] - gross - 9, this.wahl === w.id ? '#1ad9ff' : '#fff', 13, true); g.globalAlpha = 1;
       this.ziele.push({ id:w.id, art:'wandler', name:w.name, ding:w.id, v:w.v, hell:w.hell, x:p[0], y:p[1], vorn:true });
     }
     for (const s of this.sats) { const p = wo(s.v); if (drin(p)) { g.fillStyle = '#7fe9df'; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); schrift(SATS[s.id].name, p[0], p[1] - 14, '#7fe9df', 13, true); this.ziele.push({ id:s.id, art:'sat', name:SATS[s.id].titel, ding:s.id, v:s.v, x:p[0], y:p[1], vorn:true }); } }
@@ -140,7 +150,7 @@ export class Himmel {
     // Namen: erst die gewählten, dann Sterne, dann Sternbilder
     for (const z of this.ziele) if (!z.vorn) schrift(z.name, z.x, z.y - 11, this.wahl === z.id ? '#1ad9ff' : '#c9d4ee', 11);
     if (this.linien) this.bilder.map((bild, i) => [bild, i]).sort((a, c) => a[0].rang - c[0].rang).forEach(([bild, i]) => {
-      if (bild.rang > 2 && this.feld > 70 && !(bild.ding && bild.ding === this.wahl)) return;
+      if (bild.rang > 2 && feld > 70 && !(bild.ding && bild.ding === this.wahl)) return;
       const v = this.h.bilder[i].mitte, p = wo(v); if (!drin(p, 0) || v[2] < 0) return;
       schrift(bild.name, p[0], p[1], this.wahl === bild.ding && bild.ding ? '#1ad9ff' : '#8ea6d8', 12);
       if (bild.ding) this.ziele.push({ id:bild.ding, art:'bild', name:bild.name, ding:bild.ding, v, x:p[0], y:p[1] });
@@ -178,7 +188,7 @@ export class Himmel {
       const hoere = e => {
         const alpha = e.webkitCompassHeading != null ? 360 - e.webkitCompassHeading : e.alpha;
         if (alpha == null || e.beta == null) return;
-        this.lage = blickAus(alpha, e.beta, e.gamma, screen.orientation?.angle ?? 0);
+        this.lage = ruhig(this.lage, blickAus(alpha, e.beta, e.gamma, screen.orientation?.angle ?? 0));
         const { az, hoch } = R.hoehe(this.lage.f); this.az = az; this.hoch = Math.min(89, Math.max(-20, hoch)); this.male(); ja(true);
       };
       this.horcher = [art, hoere]; addEventListener(art, hoere);
@@ -192,4 +202,13 @@ export function blickAus(alpha, beta, gamma, dreh = 0) {
   const x = [cz * cy - sz * sx * sy, sz * cy + cz * sx * sy, -cx * sy], y = [-sz * cx, cz * cx, sx], z = [cz * sy + sz * sx * cy, sz * sy - cz * sx * cy, cx * cy];
   const c = Math.cos(dreh * RAD), s = Math.sin(dreh * RAD);
   return { f:z.map(v => -v), r:x.map((v, i) => v * c - y[i] * s), o:y.map((v, i) => v * c + x[i] * s) };
+}
+/** Dämpft das Zittern der Sensoren: kleine Ausschläge langsam, echte Schwenks sofort */
+export function ruhig(alt, neu) {
+  if (!alt) return neu;
+  const weg = Math.hypot(...neu.f.map((x, i) => x - alt.f[i]), ...neu.o.map((x, i) => x - alt.o[i]));
+  const k = Math.min(1, .08 + weg * 4), mix = n => alt[n].map((x, i) => x + (neu[n][i] - x) * k), lang = v => v.map(x => x / (Math.hypot(...v) || 1));
+  // wieder senkrecht zueinander machen
+  const f = lang(mix('f')), o0 = mix('o'), d = punktmal(o0, f), o = lang(o0.map((x, i) => x - d * f[i]));
+  return { f, o, r:kreuz(f, o) };
 }
