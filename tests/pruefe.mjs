@@ -46,6 +46,23 @@ pruefe('Bewegte Bilder: Tag und Nacht, Jahreszeiten, Gezeiten; Regler und Abspie
   await p.evaluate(() => location.hash = 'himmel/jahreszeiten'); await steht(p, 'jahreszeiten', 'modell'); await p.locator('#tag').fill('2027-07-15');
   await p.locator('#karte dd', { hasText:'Sommer' }).first().waitFor();
 });
+pruefe('Erinnern: Termin antippen, Meldung bestellen und abbestellen; Server ohne Antwort wird gesagt', async p => {
+  const an = []; let geht = true;
+  await p.route('https://insel.tsoo.de/api/wecker', r => { const q = r.request(); if (!geht) return r.abort(); an.push([q.method(), q.postDataJSON()]); r.fulfill({ status:200, headers:{ 'Access-Control-Allow-Origin':'*' }, json:{ schluessel:'AAAA', anzahl:1 } }); });
+  // Der Prüfbrowser kennt keinen Push-Dienst: Anmeldung nachgestellt
+  await p.addInitScript(() => {
+    const abo = { options:{ applicationServerKey:new Uint8Array(3).buffer }, toJSON:() => ({ endpoint:'https://fcm.googleapis.com/x', keys:{ p256dh:'A', auth:'B' } }), unsubscribe:async () => true };
+    Object.defineProperty(navigator, 'serviceWorker', { value:{ ready:Promise.resolve({ pushManager:{ getSubscription:async () => abo, subscribe:async () => abo } }), register:() => new Promise(() => {}) } });
+    window.PushManager = window.PushManager || function () {}; window.Notification = { requestPermission:async () => 'granted' };
+  });
+  await dunkel(p, '#himmel/sternschnuppe');
+  await p.locator('#karte .zeilen button').first().click(); await p.locator('#karte button', { hasText:'Erinnern' }).click();
+  assert.match(await p.locator('#google').getAttribute('href'), /^https:\/\/calendar\.google\.com\//);
+  await p.locator('#melden').click(); await p.locator('#meldestand', { hasText:'Bestellt' }).waitFor();
+  assert.equal(an.at(-1)[0], 'PUT'); assert.equal(an.at(-1)[1].termine[0].titel, 'Sternschnuppen: Quadrantiden');
+  await p.locator('#abbestellen').click(); await p.locator('#meldestand', { hasText:'abbestellt' }).waitFor(); assert.equal(an.at(-1)[0], 'DELETE');
+  geht = false; await p.locator('#probe').click(); await p.locator('#meldestand', { hasText:'Server antwortet gerade nicht' }).waitFor();
+}, { egal:/ERR_FAILED/ });
 pruefe('Apollo 11: Die Bahn passt zum Missionsbericht und läuft nie durch Erde oder Mond', async () => {
   const d = lies('daten/apollo11.json'), ort = (l, t) => { let i = l.findIndex(p => p[0] >= t); if (i < 1) i = 1; const a = l[i - 1], b = l[i], s = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * s); };
   const st = Object.fromEntries(d.stationen.map(s => [s.id, s.t])), mondab = t => Math.hypot(...ort(d.schiff, t).map((x, i) => x - ort(d.mond, t)[i])), erdab = t => Math.hypot(...ort(d.schiff, t));
@@ -247,13 +264,13 @@ pruefe('Niedriger Rahmen: nur Bild und Knopf, keine Fehler', async p => {
 });
 
 let schlecht = 0;
-for (const { name, tu } of pruefungen) {
+for (const { name, tu, egal } of pruefungen) {
   if (process.argv[2] && !name.includes(process.argv[2])) continue;
   const c = await browser.newContext({ viewport:{ width:390, height:760 }, hasTouch:false, serviceWorkers:'block' }), p = await c.newPage(), fehler = [];
   // Die Bahn der ISS kommt in der Prüfung aus einer gespeicherten Antwort
   await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL('tests/iss.json', WURZEL)) }));
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
-  try { await tu(p); assert.deepEqual(fehler, []); console.log('gut    ', name); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/${pruefungen.findIndex(x => x.name === name)}.png` }); }
+  try { await tu(p); assert.deepEqual(egal ? fehler.filter(f => !egal.test(f)) : fehler, []); console.log('gut    ', name); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/${pruefungen.findIndex(x => x.name === name)}.png` }); }
   catch (f) { schlecht++; console.log('FEHLER ', name, '\n', f.message, fehler.slice(0, 3)); }
   await c.close();
 }

@@ -5,6 +5,7 @@ import * as R from './rechnen.js';
 import { modell, sonnenpunkt } from './modelle.js';
 import { Himmel, WANDLER } from './himmel.js';
 import * as ISS from './iss.js';
+import * as Wecker from './wecker.js';
 import { DRIN, sage, imBaukasten } from './baukasten.js';
 
 const $ = s => document.querySelector(s), P = 'himmel/', ADRESSE = 'https://holgerbuick.github.io/sternwarte/';
@@ -364,7 +365,7 @@ function karteHimmel(k) {
   }
   if (d.id === 'sonnenfinsternis') knopf('Mondfinsternisse', () => waehle('mondfinsternis'));
   // Oben auf der Karte, unter langen Listen fände man ihn nicht
-  if (termin?.ms > Date.now()) teile.splice(2, 0, el('div', { class:'reihe' }, el('button', { type:'button', onclick:() => merken(termin) }, 'In den Kalender')));
+  if (termin?.ms > Date.now()) teile.splice(2, 0, el('div', { class:'reihe' }, el('button', { type:'button', onclick:() => merken(termin) }, 'Erinnern')));
   if (knoepfe.length) teile.push(el('div', { class:'reihe' }, ...knoepfe));
   k.replaceChildren(...teile);
 }
@@ -411,8 +412,25 @@ function merken({ titel, ms, dauer, vorher }) {
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Observatory//DE', 'BEGIN:VEVENT', `UID:${ms}-${titel.length}@observatory`, `DTSTAMP:${kalenderZeit(Date.now())}`, `DTSTART:${kalenderZeit(ms)}`, `DTEND:${kalenderZeit(bis)}`,
     `SUMMARY:${titel}`, `DESCRIPTION:${text}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titel}`, `TRIGGER:-PT${vorher}M`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = $('#ics'); URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(new Blob([ics], { type:'text/calendar' }));
+  gemerkt = { ms:Math.max(ms - vorher * 60000, Date.now() + 5000), titel, text:`${kurzTag(ms)}, ${uhrzeit(ms)} Uhr, von ${standort.name}`.slice(0, 200) };
+  $('#meldung').hidden = !Wecker.moeglich(); meldeStand();
   oeffne($('#kalender'));
 }
+let gemerkt = null;
+function meldeStand(satz) {
+  const n = Wecker.termine().length;
+  $('#meldestand').textContent = satz ?? (n ? `Bestellt: ${n} ${n === 1 ? 'Meldung' : 'Meldungen'}.` : '');
+  $('#abbestellen').hidden = !n;
+}
+async function bestelle(liste, satz) {
+  meldeStand('Einen Augenblick …');
+  try { await Wecker.setze(liste); meldeStand(satz); } catch (f) { meldeStand(f.message); }
+}
+// Höchstens 30 auf einmal, die nächsten zuerst; derselbe Termin nur einmal
+const dazu = t => [...Wecker.termine().filter(x => x.titel !== t.titel || x.ms !== t.ms), t].sort((a, b) => a.ms - b.ms).slice(0, 30);
+$('#melden').onclick = () => bestelle(dazu(gemerkt), `Bestellt. Die Meldung kommt ${kurzTag(gemerkt.ms)} um ${uhrzeit(gemerkt.ms)} Uhr.`);
+$('#probe').onclick = () => bestelle(dazu({ ms:Date.now() + 40000, titel:'Probe aus der Sternwarte', text:'So sieht eine Meldung aus.' }), 'Unterwegs. Sie kommt in etwa einer Minute, auch wenn du die App schließt.');
+$('#abbestellen').onclick = () => bestelle([], 'Alles abbestellt.');
 
 // ---------- Standort ----------
 function setzeOrt(o) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1320">
 <meta name="description" content="Sternenhimmel, Sonnensystem, Mond, Mars und die Missionen der Raumfahrt.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1+O5jPtxF4DBmYTatO8amLQ97fVn0YKQkv0HvMze2wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://celestrak.org; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1+O5jPtxF4DBmYTatO8amLQ97fVn0YKQkv0HvMze2wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://celestrak.org https://insel.tsoo.de; object-src 'none'; base-uri 'none'">
 <title>Observatory · Sonnensystem und Raumfahrt</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="bilder/icon-192.png">
@@ -62,11 +62,17 @@
   <p id="ortmeldung" class="leise" aria-live="polite"></p>
   <div class="reihe" id="orte"></div>
 </dialog>
-<dialog id="kalender" aria-label="In den Kalender">
-  <div class="kopf"><h2>In den Kalender</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
+<dialog id="kalender" aria-label="Erinnern">
+  <div class="kopf"><h2>Erinnern</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
   <p id="kalenderwas"></p>
+  <div id="meldung">
+    <div class="reihe"><button type="button" id="melden">Meldung aufs Handy</button><button type="button" id="probe">Probe in 1 Minute</button></div>
+    <p id="meldestand" class="leise" aria-live="polite"></p>
+    <div class="reihe"><button type="button" id="abbestellen" hidden>Alle Meldungen abbestellen</button></div>
+    <p class="leise">Dafür gehen die Push-Adresse dieses Geräts, Zeit und Text an den eigenen Server (insel.tsoo.de). Kein Name, kein Konto.</p>
+  </div>
+  <h3>Oder in den Kalender</h3>
   <div class="reihe"><a id="google" class="knopf" target="_blank" rel="noopener">Google Kalender</a><a id="ics" class="knopf" download="himmel.ics">Anderer Kalender</a></div>
-  <p class="leise">Dein Kalender erinnert dich dann auf dem Handy.</p>
 </dialog>
 <dialog id="menue" aria-label="Menü">
   <div class="kopf"><h2>Observatory</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>

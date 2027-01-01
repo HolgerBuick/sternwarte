@@ -5,7 +5,7 @@
 - Jeder Eintrag, der sich zeigen lässt, ist jetzt ein Ding mit der Kennung aus dem Astronomie-Buch. Neu: Orte auf Mond, Mars und Jupiter; Ceres, Vesta, Halley und zwei Gürtel im Sonnensystem (nur gezeigt, wenn gewählt); Raumfahrzeuge (`art:'fahrzeug'`); Begriffe mit Beispiel (`art:'begriff'`, `zeigt`, `beispiel`).
 - Punkte am Himmel mit viertem Eintrag in `sterne.json` sind nur sichtbar, wenn gewählt.
 - Sternschnuppen: feste Liste `SCHAUER` in `app.js` (Termine auf etwa einen Tag genau).
-- „In den Kalender“ nach dem Antippen eines Termins: Google-Link oder `.ics`, ohne eigenen Dienst. Echte Meldungen bräuchten einen Server.
+- „Erinnern“ nach dem Antippen eines Termins: Meldung aufs Handy (`js/wecker.js`, Dienst `server/` auf dem Hetzner-Server, Weiche `insel.tsoo.de/api/wecker`) oder Kalender (Google-Link, `.ics`). Prüfung des Dienstes: `node server/test.mjs`. Einrichten/aktualisieren auf dem Server mit `server/install.sh` (Notizen in `HolgerBuick/server`).
 - Neue Dinge brauchen in der Konsole eine Zeile in `inhalte/querverweise.json`, dann `inhalte/bau.py`.
 - Bewegte Bilder (`js/modelle.js`, `art:'modell'`): Tag und Nacht, Jahreszeiten, Gezeiten.
 - Noch ohne Ansicht: u. a. Korona, Oortsche Wolke, Meteorit, Deimos, Titania, Proxima Centauri.
