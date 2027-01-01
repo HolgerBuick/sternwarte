@@ -37,6 +37,7 @@ dt { color:var(--leise); } dd { margin:0; }
 #tag { min-width:0; flex:1; min-height:44px; padding:0 8px; border:1px solid var(--rand); border-radius:8px; background:var(--grund); }
 #tempo { min-height:44px; padding:0 8px; border:1px solid var(--rand); border-radius:8px; background:var(--feld); }
 .hb-werk button { flex:1 1 0; min-width:0; padding:4px; font-size:14px; }
+#arten button { flex:1 1 auto; padding:4px 8px; }
 #laden { position:fixed; inset:45% 0 auto; text-align:center; color:#9fabc4; margin:0; }
 dialog { width:min(520px, 100% - 16px); height:min(640px, 100% - 16px); max-width:none; max-height:none; padding:0 14px 14px; border:1px solid var(--rand); border-radius:12px; background:var(--blatt); color:var(--text); overflow:auto; overscroll-behavior:contain; }
 dialog::backdrop { background:#000a; }

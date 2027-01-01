@@ -14,7 +14,7 @@ const tippe = async (p, id) => { const q = await p.evaluate(id => sternwarte.sze
 pruefe('Daten: Kennungen, Texte; Orte haben Breite und Länge', async () => {
   const d = lies('daten/himmel.json').dinge;
   assert.equal(new Set(d.map(x => x.id)).size, d.length);
-  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && x.text && x.art, x.id); if (['landung', 'krater', 'flug'].includes(x.art)) assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
+  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && x.text && x.art, x.id); if (['landung', 'krater', 'gegend', 'flug'].includes(x.art)) assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
 });
 pruefe('Planeten stehen, wo sie laut NASA (Horizons) stehen: höchstens 1 Grad daneben', async () => {
   for (const [n, jd, ...soll] of lies('tests/horizons.json')) {
@@ -58,6 +58,13 @@ pruefe('Zeit: Datum setzen, „Heute“, Abspielen', async p => {
 pruefe('Mond: Landeplatz antippen; Apollo 11 führt zum Flug', async p => {
   await p.goto(ADR + '#himmel/apollo-12'); await da(p); await steht(p, 'apollo-12', 'globus'); await titel(p, 'Apollo 12'); await p.waitForTimeout(800);
   await tippe(p, 'apollo-11'); await steht(p, 'apollo-11', 'globus'); await p.getByRole('button', { name:'Flug ansehen' }).click(); await steht(p, 'apollo-11', 'flug'); await titel(p, 'Start');
+});
+pruefe('Mars: Knopf zeigt die Kugel mit ihren Orten; ein Ort vom Mond wechselt zurück', async p => {
+  await p.goto(ADR); await da(p); await p.locator('#arten [data-id=mars]').click(); await steht(p, 'mars', 'globus');
+  await p.evaluate(() => location.hash = '#himmel/olympus-mons'); await steht(p, 'olympus-mons', 'globus'); await titel(p, 'Olympus Mons'); await p.waitForTimeout(800);
+  assert(await p.evaluate(() => sternwarte.szene.punkt('olympus-mons'))); assert.equal(await p.evaluate(() => sternwarte.szene.punkt('apollo-12')), null);
+  await p.evaluate(() => location.hash = '#himmel/apollo-12'); await steht(p, 'apollo-12', 'globus'); await p.waitForTimeout(800);
+  assert(await p.evaluate(() => sternwarte.szene.punkt('apollo-12'))); assert.equal(await p.evaluate(() => sternwarte.szene.punkt('olympus-mons')), null);
 });
 pruefe('Flug: Stationen vor und zurück, Regler, Blicke, Abspielen', async p => {
   await p.goto(ADR + '#himmel/apollo-11'); await da(p); await titel(p, 'Start');

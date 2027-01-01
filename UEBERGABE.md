@@ -1,5 +1,8 @@
 # Übergabe
 
+## Stand (1.1.2027)
+Neu: Mars mit 13 Orten (Landestellen und große Landschaften). Orte auf anderen Kugeln als dem Mond haben in `build/himmel.py` das Feld `auf`. Das Astronomiebuch im Regal hat für dieselben Dinge dieselben Kennungen.
+
 ## Stand (30.12.2026)
 Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, Landeplätze, Flug von Apollo 11, Suche, Installieren, offline. Veröffentlicht unter <https://holgerbuick.github.io/sternwarte/> und in der Konsole eingebaut.
 
@@ -13,7 +16,7 @@ Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, La
 Reihenfolge ist ein Vorschlag.
 
 ### Schritt 2: Oberflächen und Missionen
-- Mars mit Relief und Landestellen (Viking, Pathfinder, Curiosity, Perseverance); Merkur und Venus mit Orten.
+- Mars mit Relief (die Landestellen sind da); Merkur mit Orten.
 - Beim Heranfahren schärfere Kacheln für Mond und Mars (`trek.nasa.gov`), z. B. das Tranquility-Tal um Apollo 11.
 - Die großen Monde: Io, Europa, Ganymed, Kallisto, Titan; Phobos und Deimos; Pluto.
 - Weitere Flüge über JPL Horizons: Voyager 1 und 2, Artemis, Apollo 8 und 13, Cassini, New Horizons.
@@ -27,7 +30,7 @@ Reihenfolge ist ein Vorschlag.
 - ISS und andere Satelliten live um die Erde (`celestrak.org`, Rechnung mit satellite.js).
 
 ### Verbinden
-- Astronomie-Buch ins Regal (`colab-knowledge-graph`), damit Bibliothek und Lernen die Dinge kennen.
+- Aus der Bibliothek direkt „In der Sternwarte zeigen“ (die Lern-App zeigt so einen Knopf bisher nur für Orte auf der Erde).
 - Geschichte: weitere Bezüge (Sputnik, Gagarin, Kopernikus, Kepler, Galilei, Newton); Startplatz in ChronoGlobe.
 - Startseite (`home`, tsoo.de): Eintrag für die Sternwarte.
 - Fernseher: passende Sendungen zu Mond und Planeten.

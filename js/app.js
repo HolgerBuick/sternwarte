@@ -12,8 +12,9 @@ let daten, nach, flug, szene;
 // modus: system | globus | flug. wahl: das gewählte Ding
 let modus = null, koerper = null, wahl = null, zu = false;
 let tag = Date.now(), flugT = 0, laeuft = false, tempoSystem = 7, tempoFlug = 3600, blick = 'alles';
-const ORTE = d => d.art === 'landung' || d.art === 'krater' || d.id === 'apollo-11';
-const orte = () => daten.dinge.filter(ORTE).sort((a, b) => (b.id === 'apollo-11') - (a.id === 'apollo-11'));
+const ORTE = d => ['landung', 'krater', 'gegend'].includes(d.art) || d.id === 'apollo-11';
+const AUF = d => d.auf ?? 'mond';   // auf welcher Kugel ein Ort liegt
+const orte = k => daten.dinge.filter(d => ORTE(d) && AUF(d) === k).sort((a, b) => (b.id === 'apollo-11') - (a.id === 'apollo-11'));
 const name = id => nach.get(id)?.name ?? id;
 
 // ---------- Zeigen ----------
@@ -24,7 +25,7 @@ function zeige(id, { getippt = false, ansicht = false } = {}) {
   if (getippt && !ansicht) { if (modus === 'globus') szene.markiere(id); }
   else if (d.art === 'system') setze('system');
   else if (d.art === 'flug' && !(modus === 'flug' && getippt)) setze('flug');
-  else if (ORTE(d)) { if (modus !== 'globus' || koerper !== 'mond') setze('globus', 'mond'); else { szene.zuOrt(d); szene.markiere(id); } }
+  else if (ORTE(d)) { if (modus !== 'globus' || koerper !== AUF(d)) setze('globus', AUF(d)); else { szene.zuOrt(d); szene.markiere(id); } }
   else setze('globus', id);
   male(); adresse();
 }
@@ -32,11 +33,11 @@ function setze(neu, was = null) {
   if (modus === neu && koerper === was) return;
   modus = neu; koerper = was; laeuft = false;
   if (neu === 'system') szene.system(tag);
-  else if (neu === 'globus') szene.globus(nach.get(was), was === 'mond' ? orte() : [], wahl);
+  else if (neu === 'globus') szene.globus(nach.get(was), orte(was), wahl);
   else { szene.flug(flug); szene.flugzeit(flugT); }
   male(); szene.groesse();
   if (neu === 'flug') szene.sieh(blick);
-  else if (neu === 'globus') { const d = nach.get(wahl); d && ORTE(d) && was === 'mond' ? szene.zuOrt(d) : szene.blick(szene.griff.target.clone(), was === 'saturn' ? 8 : 3.6, szene.kamera.position.clone()); }
+  else if (neu === 'globus') { const d = nach.get(wahl); d && ORTE(d) && AUF(d) === was ? szene.zuOrt(d) : szene.blick(szene.griff.target.clone(), was === 'saturn' ? 8 : 3.6, szene.kamera.position.clone()); }
   else szene.blick(szene.griff.target.clone(), 70, szene.kamera.position.clone());
 }
 // Von der Person gewählt: die umgebende Seite erfährt es
@@ -132,7 +133,7 @@ $('#zuKarte').onclick = () => { zu = true; male(); szene.groesse(); };
 
 // Suche (Lupe oben: menue.js, in der Konsole fragt dessen Suchfeld dasselbe)
 let finde;
-window.hbSuche = text => Object.assign(finde ? finde(text).map(({ ding:d, guete, auch }) => ({ name:d.name, text:{ system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', landung:'Landung auf dem Mond', krater:'Auf dem Mond' }[d.art], id:P + d.id, guete, auch, tu:() => { waehle(d.id); if (modus === 'flug') maleBlicke(); } })) : [], { laedt:!finde });
+window.hbSuche = text => Object.assign(finde ? finde(text).map(({ ding:d, guete, auch }) => ({ name:d.name, text:{ system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? (AUF(d) === 'mars' ? ' auf dem Mars' : ' auf dem Mond') : ''), id:P + d.id, guete, auch, tu:() => { waehle(d.id); if (modus === 'flug') maleBlicke(); } })) : [], { laedt:!finde });
 window.hbSuche.alles = true;
 
 const kleinDrin = () => DRIN && innerHeight < 480;

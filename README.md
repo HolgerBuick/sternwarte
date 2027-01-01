@@ -5,6 +5,7 @@ Läuft als Webseite am Handy und am PC: <https://holgerbuick.github.io/sternwart
 
 - **Sonnensystem:** Planeten an ihrer richtigen Stelle, für jedes Datum; die Zeit kann laufen.
 - **Planeten aus der Nähe:** drehen, vergrößern; der Mond mit Gebirgen und Kratern (NASA-Höhendaten) und den Landeplätzen.
+- **Mars:** die Landestellen von Viking bis Perseverance, der Vulkan Olympus Mons, die Mariner-Täler und das Hellas-Becken.
 - **Apollo 11:** der ganze Flug vom Start bis zur Wasserung, mit Zeitregler und Stationen.
 
 Wie es weitergeht: [UEBERGABE.md](UEBERGABE.md). Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
