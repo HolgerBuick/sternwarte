@@ -20,6 +20,12 @@
 - Ortsnamen auf den Kugeln (`daten/namen.json`) sind nur Beschriftung, keine Dinge.
 - Karten in 1024 Punkten Breite; schärfere lägen bei `planetarymaps.usgs.gov` (nicht freigegeben).
 
+## Stand (1.1.2027, Satelliten und Kamera)
+- Satelliten (`js/iss.js`): feste Auswahl in `SATS` (eigene Dinge, Text im Astronomie-Buch, Fotos in `bilder/sat/`, Urheber in `FOTOS` in `js/app.js`) und die hellsten von CelesTrak (`nr-<Katalognummer>`, ohne Buchtext). Übersicht: `#himmel/satellit`. `tests/sichtbar.json` ist die feste Antwort für die Prüfungen.
+- Kamera (Knopf im Himmel): Bild hinter dem Himmel, mit dem Finger schieben, „Abgleichen“ am hellsten Fleck; bewegte Punkte werden gemeldet (`js/sicht.js`, Versuchsstand). Nur mit nachgestellter Kamera geprüft, nicht am echten Handy und nicht in der Konsole.
+- Idee: Missweisung des Kompasses je Ort einrechnen.
+- `images-assets.nasa.gov` ist nicht freigegeben; darum fehlt beim Sonnensegel ein Foto.
+
 ## Stand (1.1.2027, Himmel und ISS)
 - Reiter „Himmel“ (`sternbild`): 2D-Karte (`js/himmel.js`), Rechnungen in `js/rechnen.js` (Mond, Phasen, Finsternisse, Auf- und Untergang; gegen Horizons geprüft). Sterne: `daten/sterne.json` aus `build/sterne.py`.
 - ISS (`js/iss.js`): Bahndaten von CelesTrak, höchstens alle 2 Stunden, gelten 10 Tage um ihren Zeitpunkt. `tests/iss.json` ist eine feste Antwort für die Prüfungen.
@@ -51,7 +57,6 @@ Reihenfolge ist ein Vorschlag.
 - Reisen: an Vorbeiflügen nah heranfahren (Jupiter, Saturn mit Monden).
 
 ### Himmel und Satelliten
-- Weitere Satelliten (Hubble, Tiangong) neben der ISS.
 - Sterne am Taghimmel etwas deutlicher.
 
 ### Verbinden

@@ -100,6 +100,18 @@ def teleskop(id, name, jahr, schiff, auch): ding(id, name, 'mission', auch, jahr
 teleskop('hubble', 'Teleskop Hubble', 1990, 'hubble', ['Hubble'])
 teleskop('james-webb', 'Teleskop James Webb', 2021, 'webb', ['James Webb', 'JWST'])
 
+# ---------- Satelliten mit eigener Seite (Bahnen live, js/iss.js) ----------
+def satellit(id, name, jahr, auch=(), schiff='satellit'): ding(id, name, 'erdsatellit', auch, jahr=jahr, schiff=schiff, ziel='erde')
+satellit('envisat', 'Envisat', 2002)
+satellit('terra', 'Terra', 1999, ['Erdbeobachtung'])
+satellit('aqua', 'Aqua', 2002)
+satellit('landsat', 'Landsat 8', 2013, ['Landsat'])
+satellit('sentinel-1', 'Sentinel-1A', 2014, ['Sentinel', 'Radarsatellit', 'Copernicus'])
+satellit('sentinel-2', 'Sentinel-2A', 2015, ['Sentinel', 'Copernicus'])
+satellit('fermi', 'Teleskop Fermi', 2008, ['Fermi', 'Gammastrahlen'])
+satellit('xrism', 'Teleskop XRISM', 2023, ['XRISM', 'Röntgenstrahlen'])
+satellit('sonnensegel', 'Sonnensegel ACS3', 2024, ['ACS3', 'Solarsegel'], 'sonnensegel')
+
 # ---------- Orte ----------
 ding('apollo-11', 'Apollo 11', 'flug', ['Mondlandung', 'Apollo', 'Adler', 'Eagle', 'Columbia'], breite=0.674, laenge=23.473, jahr=1969, schiff='apollo', ziel='mond')
 def ort(id, name, art, breite, laenge, jahr=None, auch=(), schiff=None, **mehr):
@@ -168,7 +180,7 @@ for id, name, zeigt, beispiel, auch in [
     ('saturnringe', 'Ringe des Saturn', 'saturn', None, ['Saturnringe']), ('cassini-teilung', 'Cassinische Teilung', 'saturn', None, ['Cassini-Teilung']),
     ('kepler-gesetze', 'Keplersche Gesetze', 'sonnensystem', None, ['Kepler']), ('komet', 'Komet', 'halley', None, ['Kometen']),
     ('asteroid', 'Asteroid', 'vesta', None, ['Kleinplanet']), ('sonnenfleck', 'Sonnenflecken', 'sonne', None, ['Sonnenfleck']),
-    ('raumsonde', 'Raumsonde', 'voyager-1', None, ['Sonde']), ('satellit', 'Satellit', 'sputnik', None, []),
+    ('raumsonde', 'Raumsonde', 'voyager-1', None, ['Sonde']),
     ('raumstation', 'Raumstation', 'iss', None, []), ('rakete', 'Rakete', 'saturn-v', None, ['Raketen']),
     ('milchstrasse', 'Milchstraße', 'milchzentrum', 'Mitte der Milchstraße', ['Galaxis']), ('schwarzes-loch', 'Schwarzes Loch', 'milchzentrum', 'Sagittarius A* in der Mitte der Milchstraße', []),
     ('galaxie', 'Galaxie', 'andromeda', 'Andromedagalaxie', ['Galaxien']), ('gasnebel', 'Gasnebel', 'orionnebel', 'Orionnebel', []),
@@ -183,6 +195,7 @@ ding('gezeiten', 'Gezeiten', 'modell', ['Ebbe und Flut', 'Springflut', 'Nippflut
 for id, name, zeigt, beispiel, auch in [('erddrehung', 'Erddrehung', 'tag-nacht', 'Tag und Nacht', []), ('achsneigung', 'Neigung der Erdachse', 'jahreszeiten', 'Jahreszeiten', ['Erdachse']),
     ('erdbahn', 'Erdbahn', 'jahreszeiten', 'Jahreszeiten', [])]:
     ding(id, name, 'begriff', auch, zeigt=zeigt, beispiel=beispiel)
+ding('satellit', 'Satelliten', 'ereignis', ['Satellit', 'Überflug', 'Flugbahn', 'Starlink'])
 ding('sternschnuppe', 'Sternschnuppen', 'ereignis', ['Sternschnuppe', 'Meteor', 'Perseiden', 'Geminiden'])
 ids = {d['id'] for d in D}
 assert len(ids) == len(D)

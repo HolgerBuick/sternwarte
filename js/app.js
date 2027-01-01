@@ -33,6 +33,17 @@ try { const o = JSON.parse(localStorage.getItem(ORT_SPEICHER)); if (Math.abs(o.b
 const uhrzeit = ms => new Date(ms).toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
 const kurzTag = ms => new Date(ms).toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' });
 const langTag = ms => new Date(ms).toLocaleDateString('de-DE', { day:'numeric', month:'long', year:'numeric' });
+// Fotos zu den Satelliten (bilder/sat/), mit Urheber und Lizenz
+const FOTOS = {
+  envisat: 'Modell. Foto: abrev, gemeinfrei',
+  terra: 'Zeichnung: NASA, gemeinfrei',
+  aqua: 'Zeichnung: NASA, gemeinfrei',
+  landsat: 'Beim Bau. Foto: Orbital Sciences Corporation, gemeinfrei',
+  'sentinel-1': 'Modell. Foto: Rama, CC BY-SA 2.0 FR',
+  'sentinel-2': 'Modell. Foto: Rama, CC BY-SA 2.0 FR',
+  fermi: 'Zeichnung: NASA, gemeinfrei',
+  xrism: 'Zeichnung: ESA, CC BY-SA 3.0 IGO',
+};
 const ORTE = d => ['landung', 'krater', 'gegend'].includes(d.art) || d.id === 'apollo-11';
 const AUF = d => d.auf ?? 'mond';   // auf welcher Kugel ein Ort liegt
 const orte = k => daten.dinge.filter(d => ORTE(d) && AUF(d) === k).sort((a, b) => (b.id === 'apollo-11') - (a.id === 'apollo-11'));
@@ -52,6 +63,7 @@ function zeige(id, { getippt = false, ansicht = false } = {}) {
   else if (d.art === 'modell') setze('modell', z);
   else if (d.art === 'mission') setze(bahnen[z] ? 'reise' : 'schiff', z);
   else if (d.art === 'fahrzeug') setze('schiff', z);
+  else if (d.art === 'erdsatellit') setze('live', z);
   else setze('globus', z);
   male(); adresse();
 }
@@ -61,9 +73,9 @@ function setze(neu, was = null) {
   if (modus === neu && koerper === was) return;
   modus = neu; koerper = was; laeuft = false;
   himmel.c.hidden = neu !== 'himmel'; document.documentElement.classList.toggle('am-himmel', neu === 'himmel');
-  if (neu !== 'himmel' && himmel.lage) himmel.kompass(false);
+  if (neu !== 'himmel') { if (himmel.video) kamera(false); if (himmel.lage) himmel.kompass(false); }
   if (neu === 'himmel') { if (jetzt) himmelT = Date.now(); himmel.stelle(himmelT, standort); stelleIss(); ISS.lade().then(() => { if (modus === 'himmel') stelleHimmel(); }); }
-  else if (neu === 'live') { szene.live(was, ISS.SATS[was].name); stelleLive(true); ISS.lade().then(() => { if (modus === 'live') { stelleLive(true); male(); } }); }
+  else if (neu === 'live') { szene.live(was, ISS.SATS[was].name, nach.get(was).schiff); stelleLive(true); ISS.lade().then(() => { if (modus === 'live') { stelleLive(true); male(); } }); }
   else if (neu === 'system') szene.system(tag);
   else if (neu === 'modell') { stelleModell = modell(szene, was, standort); stelleModell(tag); }
   else if (neu === 'globus') szene.globus(nach.get(was), orte(was), wahl);
@@ -83,7 +95,7 @@ function setze(neu, was = null) {
 const erzaehle = () => sage('gewaehlt', { id:P + wahl });
 const waehle = (id, was) => { zeige(id, was); erzaehle(); };
 
-const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', zwergplanet:'Zwergplanet', mond:'Mond', asteroid:'Asteroid', komet:'Komet', guertel:'Gürtel', fahrzeug:'Raumfahrzeug', begriff:'', modell:'', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? ({ mond:' auf dem Mond', mars:' auf dem Mars', jupiter:' auf dem Jupiter' }[AUF(d)]) : d.bei ? ' von ' + name(d.bei) : ''));
+const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', zwergplanet:'Zwergplanet', erdsatellit:'Satellit', mond:'Mond', asteroid:'Asteroid', komet:'Komet', guertel:'Gürtel', fahrzeug:'Raumfahrzeug', begriff:'', modell:'', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? ({ mond:' auf dem Mond', mars:' auf dem Mars', jupiter:' auf dem Jupiter' }[AUF(d)]) : d.bei ? ' von ' + name(d.bei) : ''));
 const zeile = d => [art(d), d.jahr].filter(Boolean).join(' · ');
 
 // ---------- Sternschnuppen ----------
@@ -180,7 +192,7 @@ function maleKarte() {
     if (d.schiff && modus !== 'schiff' && !d.zeigt) knopf('Raumfahrzeug ansehen', () => ansehen('schiff', d.id));
     if (modus === 'schiff' && ORTE(d)) knopf('Landestelle ansehen', () => zeige(d.id));
     if (WANDLER[d.id]) knopf('Am Himmel zeigen', () => amHimmel(d.id));
-    if (ISS.SATS[d.id]) knopf(ISS.SATS[d.id].frage, () => ansehen('live', d.id));
+    if (ISS.SATS[d.id]) knopf(frage(d.id), () => ansehen('live', d.id));
     if (d.ziel && !ORTE(d)) knopf('Ziel ansehen', () => waehle(d.ziel));
   }
   if (knoepfe.length) teile.push(el('div', { class:'reihe' }, ...knoepfe));
@@ -257,8 +269,13 @@ function maleBlicke() { for (const k of $('#blicke').children) k.setAttribute('a
 
 // ---------- Der Himmel ----------
 const mittag = ms => { const d = new Date(ms); if (d.getHours() < 12) d.setDate(d.getDate() - 1); d.setHours(12, 0, 0, 0); return d.getTime(); };
+/** Satelliten über dem Horizont im Sonnenlicht; die ohne eigene Seite nur, wenn es unten dunkel ist */
 function stelleIss() {
-  himmel.sats = Object.keys(ISS.SATS).flatMap(id => { const p = ISS.gilt(id, himmelT) && ISS.vomOrt(id, himmelT, standort); return p && p.hoch > 0 && p.hell ? [{ id, ...p }] : []; });
+  const dunkel = R.stelle('sonne', himmelT, standort).hoch < -6, liste = [...Object.keys(ISS.SATS).map(id => ({ id })), ...(dunkel ? ISS.helle : [])];
+  himmel.sats = liste.flatMap(({ id, name }) => { const p = ISS.gilt(id, himmelT) && ISS.vomOrt(id, himmelT, standort); return p && p.hoch > (ISS.SATS[id] ? 0 : 10) && p.hell ? [{ id, name, ...p }] : []; });
+  // Der gewählte: seine Bahn der nächsten 6 Minuten, alle 15 Sekunden ein Punkt
+  const id = ziel?.art === 'sat' && ziel.id;
+  himmel.bahn = id && ISS.gilt(id, himmelT) ? Array.from({ length:25 }, (_, i) => ISS.vomOrt(id, himmelT + i * 15000, standort)?.v).filter(Boolean) : null;
 }
 function stelleHimmel() { stelleIss(); himmel.stelle(himmelT, standort); }
 function setzeHimmel(ms, bleibtJetzt = false) {
@@ -274,15 +291,15 @@ function richte(id) {
   if (d?.art === 'ereignis') { const w = id === 'sonnenfinsternis' ? 'sonne' : 'mond'; himmel.wahl = w; himmel.zeige(himmel.ortVon(w)); return; }
   const v = id === 'sternbild' ? null : himmel.ortVon(id); if (v) himmel.zeige(v);
 }
-function amHimmel(id) { wahl = 'sternbild'; zu = false; setze('himmel'); ziel = { id, ding:id, name:nach.get(id)?.name ?? id, art:ISS.SATS[id] ? 'sat' : 'wandler' }; himmel.wahl = id; if (nach.has(id)) wahl = id; richte(id); male(); szene.groesse(); adresse(); erzaehle(); }
+function amHimmel(id) { wahl = 'sternbild'; if (ISS.SATS[id]) setzeHimmel(Date.now(), true); zu = false; setze('himmel'); ziel = { id, ding:id, name:nach.get(id)?.name ?? id, art:ISS.SATS[id] ? 'sat' : 'wandler' }; himmel.wahl = id; if (nach.has(id)) wahl = id; richte(id); male(); szene.groesse(); adresse(); erzaehle(); }
 function amHimmelGetippt(z) {
-  zu = false; termin = null; ziel = z; himmel.wahl = z.ding ?? z.id; himmel.male();
+  zu = false; termin = null; ziel = z; himmel.wahl = z.ding ?? z.id; stelleIss(); himmel.male();
   wahl = z.ding ?? 'sternbild'; male(); adresse(); if (z.ding) erzaehle();
 }
 /** Springt am Himmel zu einem Zeitpunkt und sieht dorthin */
 function beiTermin(ms, was, feld, merke = null) {
   termin = merke; laeuft = false; setzeHimmel(ms); ziel = null; himmel.wahl = was; if (feld) himmel.feld = feld;
-  const v = himmel.ortVon(was); if (v) himmel.zeige(v); maleKarte();
+  stelleIss(); const v = himmel.ortVon(was); if (v) himmel.zeige(v); maleKarte();
 }
 const zeilen = (...z) => el('div', { class:'zeilen' }, ...z);
 const zeileKnopf = (was, text, tu) => el('button', { type:'button', onclick:tu }, el('b', {}, was), el('span', {}, text));
@@ -310,14 +327,15 @@ function vorausschau() {
     sats:Object.keys(ISS.SATS).flatMap(id => ISS.gilt(id, himmelT) ? ISS.ueberfluege(id, mittag(himmelT), standort, 1, 2) : []) };
   return termine;
 }
-const ueberflug = (u, mitName) => zeileKnopf(`${mitName === true ? ISS.SATS[u.id].name + ', ' : ''}${kurzTag(u.von)}, ${uhrzeit(u.von)}`, `${R.richtung(u.vonAz)} → ${R.richtung(u.bisAz)}, ${Math.round(u.hoch)}° hoch, ${Math.max(1, Math.round((u.bis - u.von) / 60000))} Min.`, () => {
-  if (modus !== 'himmel') amHimmel(u.id); beiTermin(u.top, u.id, 0, { titel:`${ISS.SATS[u.id].name} zu sehen (${R.richtung(u.vonAz)} nach ${R.richtung(u.bisAz)})`, ms:u.von, dauer:u.bis - u.von, vorher:15 });
+const ueberflug = (u, mitName) => zeileKnopf(`${mitName === true ? ISS.name(u.id) + ', ' : ''}${kurzTag(u.von)}, ${uhrzeit(u.von)}`, `${R.richtung(u.vonAz)} → ${R.richtung(u.bisAz)}, ${Math.round(u.hoch)}° hoch, ${Math.max(1, Math.round((u.bis - u.von) / 60000))} Min.`, () => {
+  if (modus !== 'himmel') amHimmel(u.id); beiTermin(u.top, u.id, 0, { titel:`${ISS.name(u.id)} zu sehen (${R.richtung(u.vonAz)} nach ${R.richtung(u.bisAz)})`, ms:u.von, dauer:u.bis - u.von, vorher:15 });
 });
 const finsterZeile = f => zeileKnopf(langTag(f.ms), `${FINSTER[f.art][f.typ]} · ${finsterHier(f)}`, () => beiTermin(f.hier?.ms ?? f.ms, f.art, 40, { titel:FINSTER[f.art][f.typ], ms:f.hier?.ms ?? f.ms, dauer:STUNDE, vorher:60 }));
 function karteHimmel(k) {
   const d = nach.get(wahl), teile = [], knoepfe = [];
   const knopf = (text, tu) => knoepfe.push(el('button', { type:'button', onclick:tu }, text));
-  if (d.art === 'ereignis') {
+  if (d.id === 'satellit') satelliten(teile);
+  else if (d.art === 'ereignis') {
     teile.push(el('h1', {}, d.name), el('p', { class:'leise' }, d.id === 'mondphasen' ? `Jetzt: ${himmel.phase.name}, ${Math.round(himmel.phase.hell * 100)} % beleuchtet` : `für ${standort.name}`));
     if (d.id === 'mondphasen') teile.push(zeilen(...R.naechstePhasen(himmelT, 8).map(p => zeileKnopf(R.PHASEN[p.nr], `${langTag(p.ms)}, ${uhrzeit(p.ms)} Uhr`, () => beiTermin(p.ms, 'mond', 40, { titel:R.PHASEN[p.nr], ms:p.ms, dauer:STUNDE, vorher:60 })))));
     else if (d.id === 'sternschnuppe') teile.push(zeilen(...naechsteSchauer(himmelT, 7).map(s => zeileKnopf(s.name, `Nacht auf ${kurzTag(s.ms)} ${new Date(s.ms).getFullYear()} · ${s.mond}`,
@@ -341,10 +359,11 @@ function karteHimmel(k) {
       if (id === 'mond') werte.push(['Abstand', `${zahl(Math.hypot(...R.mond(himmelT)))} km`]);
     }
     teile.push(el('dl', {}, ...werte.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])));
-    if (ISS.SATS[id]) { knopf(ISS.SATS[id].frage, () => { wahl = id; ansehen('live', id); }); teile.push(...satTeile(id)); }
+    if (ISS.SATS[id]) { knopf(frage(id), () => { wahl = id; ansehen('live', id); }); teile.push(...satTeile(id)); }
+    else if (ziel.art === 'sat') teile.push(el('dl', {}, ...bahnWerte(id)), ...satTeile(id));
     else if (WANDLER[id]) knopf('Aus der Nähe ansehen', () => zeige(id));
     if (v && R.hoehe(v).hoch > -15) knopf('Dorthin sehen', () => himmel.zeige(v));
-    knopf('Übersicht', () => { ziel = null; himmel.wahl = null; wahl = 'sternbild'; male(); adresse(); himmel.male(); });
+    knopf('Übersicht', () => { ziel = null; himmel.wahl = null; wahl = 'sternbild'; stelleIss(); male(); adresse(); himmel.male(); });
   } else {
     const t = vorausschau(), p = himmel.phase;
     teile.push(el('h1', {}, 'Sternenhimmel'), el('p', { class:'leise' }, `${standort.name} · Nacht auf ${kurzTag(mittag(himmelT) + TAG)}`));
@@ -361,6 +380,7 @@ function karteHimmel(k) {
     knopf('Mondphasen', () => waehle('mondphasen'));
     knopf('Finsternisse', () => waehle('sonnenfinsternis'));
     knopf('Sternschnuppen', () => waehle('sternschnuppe'));
+    knopf('Satelliten', () => waehle('satellit'));
     teile.push(el('div', { class:'reihe' }, ...knoepfe.splice(0)), zeilen(...liste));
   }
   if (d.id === 'sonnenfinsternis') knopf('Mondfinsternisse', () => waehle('mondfinsternis'));
@@ -370,15 +390,28 @@ function karteHimmel(k) {
   k.replaceChildren(...teile);
 }
 
-// ---------- ISS, Tiangong, Hubble über der Erde ----------
+// ---------- Satelliten ----------
+const frage = id => id === 'iss' || id === 'tiangong' ? 'Wo ist sie gerade?' : id === 'hubble' ? 'Wo ist es gerade?' : 'Wo ist er gerade?';
+const bahnWerte = id => { const b = ISS.bahn(id); return b ? [['Einmal rum', `${zahl(b.umlauf)} Minuten`], ['Bahn', `${zahl(b.neigung)}° zum Äquator`]].flatMap(([a, w]) => [el('dt', {}, a), el('dd', {}, w)]) : []; };
+/** Die Übersicht: was gerade über dir ist, und alle mit eigener Seite */
+function satelliten(teile) {
+  const jetztDa = himmel.sats.filter(s => s.hoch > 10);
+  teile.push(el('h1', {}, 'Satelliten'), el('p', { class:'leise' }, jetztDa.length ? `Gerade über ${standort.name} im Sonnenlicht: ${jetztDa.length}` : `Gerade ist über ${standort.name} keiner zu sehen.`));
+  teile.push(zeilen(...jetztDa.sort((a, b) => b.hoch - a.hoch).slice(0, 12).map(s => zeileKnopf(ISS.name(s.id), liegt(s.v), () => {
+    amHimmelGetippt({ id:s.id, art:'sat', name:ISS.SATS[s.id]?.titel ?? s.name, ding:ISS.SATS[s.id] ? s.id : undefined, v:s.v }); himmel.zeige(s.v);
+  }))), el('h3', {}, 'Bekannte Satelliten'), zeilen(...Object.keys(ISS.SATS).map(id => zeileKnopf(ISS.SATS[id].name, [nach.get(id).jahr && `seit ${nach.get(id).jahr}`].filter(Boolean).join(''), () => waehle(id)))));
+}
+
+// ---------- Ein Satellit über der Erde ----------
 function satTeile(id) {
   if (!ISS.gilt(id, Date.now())) return [el('p', { class:'leise' }, 'Ohne Netz sind keine aktuellen Bahndaten da.')];
   const u = ISS.ueberfluege(id, Date.now(), standort, 3);
   return [el('p', { class:'leise' }, u.length ? `Zu sehen über ${standort.name}:` : `In den nächsten Tagen über ${standort.name} nicht zu sehen.`), ...(u.length ? [zeilen(...u.map(x => ueberflug(x)))] : [])];
 }
 function karteLive(k) {
-  const id = koerper, p = ISS.gilt(id, Date.now()) && ISS.ueber(id, Date.now()), teile = [el('h1', {}, ISS.SATS[id].titel), el('p', { class:'leise' }, ISS.SATS[id].frage.replace(' ist sie gerade?', ' sie gerade ist').replace(' ist es gerade?', ' es gerade ist'))];
-  if (p) teile.push(el('dl', { id:'issWerte' }, ...issWerte(p)));
+  const id = koerper, d = nach.get(id), p = ISS.gilt(id, Date.now()) && ISS.ueber(id, Date.now()), teile = [el('h1', {}, ISS.SATS[id].titel), el('p', { class:'leise' }, `Satellit · seit ${d.jahr} im All · gerade hier`)];
+  if (p) teile.push(el('dl', { id:'issWerte' }, ...issWerte(p)), el('dl', {}, ...bahnWerte(id)));
+  if (FOTOS[id]) teile.push(el('figure', {}, el('img', { src:`bilder/sat/${id}.jpg`, alt:d.name }), el('figcaption', { class:'leise' }, FOTOS[id])));
   teile.push(...satTeile(id), el('div', { class:'reihe' }, el('button', { type:'button', onclick:() => ansehen('schiff', id) }, 'Raumfahrzeug ansehen'), el('button', { type:'button', onclick:() => amHimmel(id) }, 'Am Himmel zeigen')));
   k.replaceChildren(...teile);
 }
@@ -398,7 +431,7 @@ setInterval(() => {
   if (document.hidden || !szene) return;
   if (modus === 'live') stelleLive();
   else if (modus === 'himmel' && !laeuft) {
-    if (jetzt && Date.now() - himmelT > (himmel.sats.length ? 900 : 15000)) setzeHimmel(Date.now(), true);
+    if (jetzt && Date.now() - himmelT > (himmel.sats.length || himmel.video ? 900 : 15000)) setzeHimmel(Date.now(), true);
   }
 }, 1000);
 
@@ -448,12 +481,29 @@ $('#hier').onclick = () => {
   navigator.geolocation.getCurrentPosition(p => setzeOrt({ name:'Dein Standort', breite:Math.round(p.coords.latitude * 10) / 10, laenge:Math.round(p.coords.longitude * 10) / 10 }), nein, { timeout:15000 });
 };
 $('#wahlOrt').onclick = () => oeffne($('#ortwahl'));
+// Kamera: der echte Himmel hinter der Zeichnung
+const hinweis = text => { $('#hinweis').textContent = text; $('#hinweis').hidden = !text; };
+async function kamera(an) {
+  const k = $('#kamera');
+  k.setAttribute('aria-pressed', an); $('#abgleich').hidden = !an; document.documentElement.classList.toggle('mit-kamera', an);
+  if (!an) { hinweis(''); await himmel.kamera(false); return; }
+  if (modus !== 'himmel') return;
+  jetzt = true; laeuft = false; setzeHimmel(Date.now(), true); zu = true; male();
+  if (!await himmel.kamera(true)) { await kamera(false); hinweis('Die Kamera ließ sich nicht öffnen. Erlaube sie in den Einstellungen des Browsers.'); return; }
+  if (!himmel.lage && !$('#kompass').disabled) { $('#kompass').setAttribute('aria-pressed', true); if (!await himmel.kompass(true)) keinKompass(); }
+  hinweis('Liegt die Zeichnung daneben: mit dem Finger verschieben, zwei Finger für die Größe. Oder „Abgleichen“, wenn Mond oder ein heller Planet im Bild ist.');
+  setTimeout(() => himmel.video && hinweis(''), 9000);
+}
+$('#kamera').onclick = () => kamera(!himmel.video);
+$('#abgleich').onclick = () => { const n = himmel.gleicheAb(); hinweis(n ? `Abgeglichen an: ${n}` : 'Kein heller Punkt gefunden. Halte Mond oder einen hellen Planeten ins Bild.'); setTimeout(() => hinweis(''), 5000); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && himmel?.video) kamera(false); });
+const keinKompass = () => { const k = $('#kompass'); k.setAttribute('aria-pressed', false); k.textContent = 'Kein Kompass'; k.disabled = true; };
 $('#linien').onclick = e => { himmel.linien = !himmel.linien; e.currentTarget.setAttribute('aria-pressed', himmel.linien); himmel.male(); };
 $('#kompass').onclick = async e => {
   const k = e.currentTarget, an = !himmel.lage;
   k.setAttribute('aria-pressed', an);
   if (an) { jetzt = true; setzeHimmel(Date.now(), true); zu = true; male(); }
-  if (!await himmel.kompass(an)) { k.setAttribute('aria-pressed', false); k.textContent = 'Kein Kompass'; k.disabled = true; zu = false; male(); }
+  if (!await himmel.kompass(an)) { keinKompass(); zu = false; male(); }
 };
 $('#uebersicht').onclick = () => { zu = !zu && wahl === 'sternbild' && !ziel; ziel = null; himmel.wahl = null; wahl = 'sternbild'; male(); adresse(); himmel.male(); };
 

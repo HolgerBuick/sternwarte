@@ -47,6 +47,37 @@ pruefe('Kompass: wie durch eine Kamera, der Horizont bleibt gerade und Sterne bl
     await p.waitForTimeout(100); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/kompass-${beta}.png` });
   }
 });
+pruefe('Satelliten: Übersicht, eigene Seite mit Bahn, Flugbahn am Himmel', async p => {
+  await dunkel(p, '#himmel/satellit'); await titel(p, 'Satelliten'); await p.locator('.zeilen button', { hasText:'Envisat' }).last().click();
+  await steht(p, 'envisat', 'live'); await titel(p, 'Envisat'); await p.getByText(/Minuten$/).first().waitFor(); await p.getByText(/zum Äquator/).waitFor();
+  await p.getByRole('button', { name:'Am Himmel zeigen' }).click(); await steht(p, 'envisat', 'himmel');
+});
+pruefe('Kamera: Bild hinter dem Himmel, schieben, am hellen Punkt abgleichen, Bewegtes erkennen', async p => {
+  await p.clock.setFixedTime(new Date('2027-01-01T23:00:00+01:00')); await p.goto(ADR + '#himmel/sternbild'); await da(p);
+  await p.evaluate(() => {
+    DeviceOrientationEvent.requestPermission = async () => 'granted';
+    // Nachgestellte Kamera: schwarzer Himmel mit einem hellen Punkt, den die Prüfung setzt
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const g = c.getContext('2d'); window.punkt = [360, 640];
+    setInterval(() => { g.fillStyle = '#000'; g.fillRect(0, 0, 720, 1280); g.fillStyle = '#fff'; g.beginPath(); g.arc(...window.punkt, 7, 0, 7); g.fill(); }, 40);
+    navigator.mediaDevices.getUserMedia = async () => c.captureStream(25);
+  });
+  await p.locator('#kamera').click(); await p.waitForFunction(() => sternwarte.himmel.video?.videoWidth && sternwarte.himmel.horcher);
+  // Das Handy zielt ein paar Grad neben den Jupiter
+  await p.evaluate(async () => {
+    const R = await import('./js/rechnen.js'), h = sternwarte.himmel, { hoch, az } = R.hoehe(h.wandler.find(w => w.id === 'jupiter').v);
+    const e = () => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha:360 - az - 6, beta:90 + hoch - 4, gamma:0, absolute:true })); e(); setInterval(e, 100);
+  });
+  await p.waitForTimeout(800);
+  assert.equal(await p.evaluate(() => sternwarte.himmel.gleicheAb()), 'Jupiter');
+  const ab = await p.evaluate(() => { const h = sternwarte.himmel, q = h.punkt('jupiter'); return Math.hypot(q.x - 195, q.y - 380); }); assert(ab < 12, 'daneben: ' + ab);
+  const vor = await p.evaluate(() => sternwarte.himmel.schub.az);
+  await p.mouse.move(100, 300); await p.mouse.down(); await p.mouse.move(160, 300, { steps:4 }); await p.mouse.up(); assert(await p.evaluate(v => sternwarte.himmel.schub.az < v - 2, vor));
+  // Der Punkt wandert
+  await p.evaluate(() => { let x = 150; window.zug = setInterval(() => window.punkt = [x += 5, 500], 60); });
+  await p.waitForFunction(() => sternwarte.himmel.bewegt, null, { timeout:8000 });
+  if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/kamera.png` });
+  await p.locator('#arten [data-id=mond]').click(); await p.waitForFunction(() => !sternwarte.himmel.video && document.querySelector('#abgleich').hidden);
+});
 pruefe('Begriffe aus dem Buch: Jedes Beispiel gibt es, als Ding oder als Punkt am Himmel', async () => {
   const d = lies('daten/himmel.json').dinge, s = lies('daten/sterne.json'), ids = new Set([...d.map(x => x.id), ...Object.keys(s.orte), ...s.sterne.map(x => x[5]).filter(Boolean)]);
   for (const x of d.filter(x => x.art === 'begriff')) assert(ids.has(x.zeigt), x.id);
@@ -125,7 +156,7 @@ pruefe('Speicherliste in sw.js nennt nur vorhandene Dateien, und alle Skripte, D
   const liste = [...readFileSync(new URL('sw.js', WURZEL), 'utf8').split('DATEIEN = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const f of liste) assert(f === './' || existsSync(new URL(f.startsWith('/baukasten/') ? '..' + f : f, WURZEL)), f);
   const { readdirSync } = await import('node:fs');
-  for (const o of ['js', 'daten', 'bilder', 'lib']) for (const f of readdirSync(new URL(o, WURZEL))) assert(liste.includes(o + '/' + f), o + '/' + f);
+  for (const o of ['js', 'daten', 'bilder', 'bilder/sat', 'lib']) for (const f of readdirSync(new URL(o, WURZEL))) if (f !== 'sat') assert(liste.includes(o + '/' + f), o + '/' + f);
 });
 const dunkel = async (p, wo = '#himmel/sternbild') => { await p.clock.setFixedTime(new Date('2027-01-01T20:00:00+01:00')); await p.goto(ADR + wo); await da(p); };
 pruefe('Himmel: heute Nacht, Planeten antippen, aus der Nähe ansehen und zurück', async p => {
@@ -283,7 +314,7 @@ for (const { name, tu, egal } of pruefungen) {
   if (process.argv[2] && !name.includes(process.argv[2])) continue;
   const c = await browser.newContext({ viewport:{ width:390, height:760 }, hasTouch:false, serviceWorkers:'block' }), p = await c.newPage(), fehler = [];
   // Die Bahn der ISS kommt in der Prüfung aus einer gespeicherten Antwort
-  await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL('tests/iss.json', WURZEL)) }));
+  await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL(r.request().url().includes('GROUP=') ? 'tests/sichtbar.json' : 'tests/iss.json', WURZEL)) }));
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
   try { await tu(p); assert.deepEqual(egal ? fehler.filter(f => !egal.test(f)) : fehler, []); console.log('gut    ', name); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/${pruefungen.findIndex(x => x.name === name)}.png` }); }
   catch (f) { schlecht++; console.log('FEHLER ', name, '\n', f.message, fehler.slice(0, 3)); }

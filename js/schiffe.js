@@ -128,13 +128,17 @@ const luna9 = () => [ball(.16, F.silber), ...[0, 1, 2, 3].map(i => { const g = g
 const lander = () => [kasten(.34, .18, .34, F.gold), ...beine(.4, -.02, -.25), setze(schuessel(.08), .1, .18), stab([-.1, .09, 0], [-.1, .34, 0]), setze(kasten(.28, .008, .2, F.zellen), -.32, .06)];
 const venera = () => [setze(ball(.2, F.silber), 0, .05), setze(walze(.34, .34, .02, F.grau), 0, .24), setze(walze(.06, .06, .09, F.grau), 0, .3), setze(netz(new THREE.TorusGeometry(.18, .05, 10, 24), F.grau), 0, -.16).rotateX(Math.PI / 2), stab([0, .2, 0], [.2, .52, 0], .006)];
 
+// ---------- Satelliten ----------
+const satellit = () => [kasten(.24, .3, .24, F.gold), ...flugel2(.12, .42, .2), setze(schuessel(.09), 0, .16), setze(walze(.05, .06, .1, F.schwarz), 0, -.2), stab([.1, .15, .1], [.22, .36, .22], .008)];
+const sonnensegel = () => [kasten(.12, .06, .12, F.gold), quer(kasten(.62, .006, .62, F.silber), 0, Math.PI / 4, 0), stab([-.44, 0, 0], [.44, 0, 0], .01, F.schwarz), stab([0, 0, -.44], [0, 0, .44], .01, F.schwarz)];
+
 // ---------- Kleinteile ----------
 const fahne = () => [stab([0, -.5, 0], [0, .4, 0], .02), stab([0, .4, 0], [.5, .4, 0], .012), setze(kasten(.5, .3, .012, F.weiss), .25, .24), ...[0, 1, 2].map(i => setze(kasten(.5, .045, .014, F.rot), .25, .355 - i * .1)), setze(kasten(.22, .14, .016, F.zellen), .11, .32)];
 const unten = () => unterstufe();
 
 const BAU = { apollo, saturnv, s4b:stufeS4B, csm:() => [setze(gruppe(kommando(), versorgung()), 0, .1)], lm:faehre, lmab:unten, lmauf:() => [setze(gruppe(oberstufe()), 0, -.01)], kapsel, schirme, orion, sls,
   sputnik, wostok, iss, tiangong, hubble, webb, kepler, voyager, pioneer, newhorizons, cassini, galileo, juno, juice, clipper, mariner, magellan, messenger, bepi, parker, solar, giotto, near, rosetta, dawn, hayabusa, osiris, dart, lucy, psyche:psyche,
-  viking, phoenix, rover, curiosity, lunochod, luna9, lander, venera, mondfaehre:faehre, fahne };
+  satellit, sonnensegel, viking, phoenix, rover, curiosity, lunochod, luna9, lander, venera, mondfaehre:faehre, fahne };
 export const MODELLE = Object.keys(BAU);
 export function schiff(art) { const g = gruppe(BAU[art]()); g.name = art; return g; }
 

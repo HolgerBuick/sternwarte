@@ -162,15 +162,15 @@ export class Szene {
   /** Dreht zu einem Ort auf der Kugel (nur, wenn die Wahl von außen kommt) */
   zuOrt(o) { this.blick(new THREE.Vector3(), this.kamera.position.length() / this.enge(), aufKugel(o.breite, o.laenge, 1)); }
   markiere(id) { for (const z of this.ziele) z.e.classList.toggle('gewaehlt', z.id === id); this.male(); }
-  // ---------- ISS, Tiangong, Hubble über der Erde ----------
-  live(id, name) {
+  // ---------- Ein Satellit über der Erde ----------
+  live(id, name, art) {
     this.neu('live');
     const erde = kugel(1, new THREE.MeshStandardMaterial({ map:bild('erde.jpg'), roughness:1 }), 64); erde.add(lufthuelle(1));
     const sonne = new THREE.DirectionalLight(0xffffff, 2.2); this.welt.add(erde, sonne, new THREE.AmbientLight(0xffffff, .55));
     this.vorne.environment = this.umgebung(); this.vorne.environmentIntensity = .6; this.vorne.add(new THREE.HemisphereLight(0xffffff, 0x55607a, 2));
     const anker = new THREE.Object3D(), spur = linie(Array.from({ length:96 }, () => new THREE.Vector3()), 0x4fd1c5, .8), hier = kugel(.009, new THREE.MeshBasicMaterial({ color:0xffc93c }), 8);
     this.welt.add(anker, spur, hier); this.hindernisse = [{ o:erde, r:1 }];
-    const modell = this.modell(anker, id, id === 'hubble' ? 44 : 60); modell.aus = true;
+    const modell = this.modell(anker, art, art === 'iss' || art === 'tiangong' ? 60 : 44); modell.aus = true;
     this.schild(id, anker, 0, name); this.ziele.at(-1).e.classList.add('schiff'); this.ziele.at(-1).aus = true;
     const ort = new THREE.Object3D(); hier.add(ort); this.schild('ort', ort, 0, ''); const standort = this.ziele.at(-1); standort.vorn = true;
     this.livesicht = { anker, spur, hier, sonne, modell, schild:this.ziele.at(-2), standort };

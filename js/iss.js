@@ -1,34 +1,57 @@
-// Raumstationen und Hubble: Bahndaten von CelesTrak (höchstens alle zwei Stunden neu), gerechnet mit satellite.js (SGP4).
+// Satelliten: Bahndaten von CelesTrak (höchstens alle zwei Stunden neu), gerechnet mit satellite.js (SGP4).
 import { json2satrec, propagate, gstime } from '../lib/satellite.min.js';
 import * as R from './rechnen.js';
 
+const sat = (nr, name, titel = name) => ({ nr, name, titel });
+/** Die Satelliten mit eigener Seite; Kennung wie in daten/himmel.json und im Buch */
 export const SATS = {
-  iss:{ nr:25544, name:'ISS', titel:'Raumstation ISS', frage:'Wo ist sie gerade?' },
-  tiangong:{ nr:48274, name:'Tiangong', titel:'Raumstation Tiangong', frage:'Wo ist sie gerade?' },
-  hubble:{ nr:20580, name:'Hubble', titel:'Teleskop Hubble', frage:'Wo ist es gerade?' },
+  iss:sat(25544, 'ISS', 'Raumstation ISS'), tiangong:sat(48274, 'Tiangong', 'Raumstation Tiangong'), hubble:sat(20580, 'Hubble', 'Teleskop Hubble'),
+  envisat:sat(27386, 'Envisat'), terra:sat(25994, 'Terra'), aqua:sat(27424, 'Aqua'), landsat:sat(39084, 'Landsat 8'),
+  'sentinel-1':sat(39634, 'Sentinel-1A'), 'sentinel-2':sat(40697, 'Sentinel-2A'), fermi:sat(33053, 'Fermi', 'Teleskop Fermi'),
+  xrism:sat(57800, 'XRISM', 'Teleskop XRISM'), sonnensegel:sat(59588, 'Sonnensegel ACS3'),
 };
-const ADRESSE = 'https://celestrak.org/NORAD/elements/gp.php?FORMAT=json&CATNR=', SPEICHER = 'sternwarte-iss', RAD = Math.PI / 180;
+const ADRESSE = 'https://celestrak.org/NORAD/elements/gp.php?FORMAT=json&', SPEICHER = 'sternwarte-iss', RAD = Math.PI / 180;
 const lies = () => { try { return JSON.parse(localStorage.getItem(SPEICHER)) ?? {}; } catch { return {}; } };
 const bahnen = {}, zuletzt = {};
+/** Die hellsten Satelliten (rund 150), auch die ohne eigene Seite: Kennung `nr-…` */
+export let helle = [];
 let laedt = null;
 
-async function hole(id) {
-  let alt = lies()[id];
-  if ((!alt || Date.now() - alt.geholt > 2 * 3600000) && Date.now() - (zuletzt[id] ?? -Infinity) > 60000) {
-    zuletzt[id] = Date.now();
+/** Aus dem Speicher oder, wenn älter als zwei Stunden, neu von CelesTrak */
+async function hole(schluessel, frage) {
+  let alt = lies()[schluessel];
+  if ((!alt || Date.now() - alt.geholt > 2 * 3600000) && Date.now() - (zuletzt[schluessel] ?? -Infinity) > 60000) {
+    zuletzt[schluessel] = Date.now();
     try {
-      const a = await fetch(ADRESSE + SATS[id].nr, { signal:AbortSignal.timeout(10000) }); if (!a.ok) throw Error(a.status);
-      const [bahn] = await a.json(); if (!bahn?.EPOCH) throw Error('leer');
-      alt = { geholt:Date.now(), bahn }; try { localStorage.setItem(SPEICHER, JSON.stringify({ ...lies(), [id]:alt })); } catch {}
+      const a = await fetch(ADRESSE + frage, { signal:AbortSignal.timeout(10000) }); if (!a.ok) throw Error(a.status);
+      const liste = await a.json(); if (!liste[0]?.EPOCH) throw Error('leer');
+      alt = { geholt:Date.now(), ...(schluessel === 'helle' ? { liste } : { bahn:liste[0] }) };
+      try { localStorage.setItem(SPEICHER, JSON.stringify({ ...lies(), [schluessel]:alt })); } catch {}
     } catch {}
   }
-  const stand = alt ? Date.parse(alt.bahn.EPOCH + 'Z') : 0;
-  bahnen[id] = alt && Date.now() - stand < 14 * 86400000 ? { stand, satz:json2satrec(alt.bahn) } : null;
+  return alt;
+}
+function merke(id, bahn) {
+  const stand = bahn ? Date.parse(bahn.EPOCH + 'Z') : 0;
+  bahnen[id] = bahn && Date.now() - stand < 14 * 86400000 ? { stand, satz:json2satrec(bahn), neigung:bahn.INCLINATION, umlauf:1440 / bahn.MEAN_MOTION } : null;
+}
+// „R/B“ (rocket body) ist eine ausgebrannte Raketenstufe
+const lesbar = n => n.endsWith(' R/B') || n.includes(' R/B(') ? `Raketenstufe ${n.split(' R/B')[0]}` : n;
+async function alles() {
+  const liste = (await hole('helle', 'GROUP=visual'))?.liste ?? [], nachNr = new Map(liste.map(b => [b.NORAD_CAT_ID, b]));
+  const eigene = new Set(Object.values(SATS).map(s => s.nr));
+  helle = liste.filter(b => !eigene.has(b.NORAD_CAT_ID)).map(b => ({ id:'nr-' + b.NORAD_CAT_ID, name:lesbar(b.OBJECT_NAME), kennung:b.OBJECT_ID }));
+  for (const b of liste) merke('nr-' + b.NORAD_CAT_ID, b);
+  // Was nicht in der Liste steht, einzeln
+  await Promise.all(Object.entries(SATS).map(async ([id, s]) => merke(id, nachNr.get(s.nr) ?? (await hole(id, 'CATNR=' + s.nr))?.bahn)));
 }
 /** Holt die Bahndaten. Brauchbar sind auch gespeicherte ohne Netz, bis zu 14 Tage alt. */
 export function lade() {
-  return laedt ??= Promise.all(Object.keys(SATS).map(hole)).then(() => { laedt = null; });
+  return laedt ??= alles().then(() => { laedt = null; });
 }
+export const name = id => SATS[id]?.name ?? helle.find(h => h.id === id)?.name;
+/** Neigung der Bahn zum Äquator (Grad) und Dauer einer Erdumrundung (Minuten) */
+export const bahn = id => bahnen[id] && { neigung:bahnen[id].neigung, umlauf:bahnen[id].umlauf };
 /** Gilt die Rechnung für diesen Zeitpunkt? Die Bahn ändert sich; mehr als ein paar Tage taugt sie nicht. */
 export const gilt = (id, ms) => !!bahnen[id] && Math.abs(ms - bahnen[id].stand) < 10 * 86400000;
 /** Ort über der Erde: Breite, Länge (Grad), Höhe (km), Tempo (km/h), dazu der Vektor im Raum (km) */
@@ -45,7 +68,7 @@ export function vomOrt(id, ms, ort) {
   const n = 6378.14 / Math.sqrt(1 - .00669438 * sb * sb), hier = [n * cb * cl, n * cb * sl, n * (1 - .00669438) * sb];
   const [x, y, z] = p.roh.map((a, i) => a - hier[i]);
   const enu = [-sl * x + cl * y, -sb * cl * x - sb * sl * y + cb * z, cb * cl * x + cb * sl * y + sb * z], l = Math.hypot(...enu);
-  // Im Erdschatten ist sie unsichtbar
+  // Im Erdschatten ist er unsichtbar
   const s = R.sonne(ms), ls = Math.hypot(...s), e = s.map(a => a / ls), entlang = p.roh.reduce((a, x, i) => a + x * e[i], 0);
   const hell = entlang > 0 || Math.hypot(...p.roh.map((x, i) => x - entlang * e[i])) > 6378;
   return { v:enu.map(a => a / l), hoch:Math.asin(enu[2] / l) / RAD, weit:l, hell };
