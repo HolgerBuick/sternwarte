@@ -1,5 +1,14 @@
 # Übergabe
 
+## Buch und Sternwarte (1.1.2027)
+
+- Jeder Eintrag, der sich zeigen lässt, ist jetzt ein Ding mit der Kennung aus dem Astronomie-Buch. Neu: Orte auf Mond, Mars und Jupiter; Ceres, Vesta, Halley und zwei Gürtel im Sonnensystem (nur gezeigt, wenn gewählt); Raumfahrzeuge (`art:'fahrzeug'`); Begriffe mit Beispiel (`art:'begriff'`, `zeigt`, `beispiel`).
+- Punkte am Himmel mit viertem Eintrag in `sterne.json` sind nur sichtbar, wenn gewählt.
+- Sternschnuppen: feste Liste `SCHAUER` in `app.js` (Termine auf etwa einen Tag genau).
+- „In den Kalender“ nach dem Antippen eines Termins: Google-Link oder `.ics`, ohne eigenen Dienst. Echte Meldungen bräuchten einen Server.
+- Neue Dinge brauchen in der Konsole eine Zeile in `inhalte/querverweise.json`, dann `inhalte/bau.py`.
+- Noch ohne Ansicht: u. a. Korona, Gezeiten, Jahreszeiten, Tag und Nacht, Oortsche Wolke, Meteorit, Deimos, Titania, Proxima Centauri.
+
 ## Mars-Relief, Tiangong und Hubble
 - Mars hat Berge und Täler (`bilder/mars-hoehe.jpg`, MOLA, etwa dreifach überzeichnet).
 - ISS, Tiangong und Hubble: live über der Erde und am Himmel (`SATS` in `js/iss.js`; alle Bahndaten in `sternwarte-iss`). Neue Kennung `himmel/tiangong`.

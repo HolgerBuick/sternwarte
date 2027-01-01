@@ -18,7 +18,7 @@ export class Himmel {
     this.rand = rand; this.getippt = getippt;
     this.sterne = daten.sterne.map(s => ({ v:R.vomRektaszension(s[0], s[1]), m:s[2], farbe:FARBE(s[3]), name:s[4], ding:s[5] }));
     this.bilder = daten.bilder.map(b => ({ ...b, v:R.vomRektaszension(...b.ort), linien:b.linien.map(l => l.map(p => R.vomRektaszension(...p))) }));
-    this.orte = Object.entries(daten.orte).map(([id, [ra, dek, name]]) => ({ id, name, v:R.vomRektaszension(ra, dek) }));
+    this.orte = Object.entries(daten.orte).map(([id, [ra, dek, name, still]]) => ({ id, name, still, v:R.vomRektaszension(ra, dek) }));
     this.az = 180; this.hoch = 25; this.feld = 100; this.linien = true; this.sats = []; this.wahl = null; this.ziele = [];
     const finger = new Map(); let weg = 0, abstand = 0;
     const weit = () => { const [a, b] = [...finger.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
@@ -131,7 +131,9 @@ export class Himmel {
     }
     for (const s of this.sats) { const p = wo(s.v); if (drin(p)) { g.fillStyle = '#7fe9df'; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); schrift(SATS[s.id].name, p[0], p[1] - 14, '#7fe9df', 13, true); this.ziele.push({ id:s.id, art:'sat', name:SATS[s.id].titel, ding:s.id, v:s.v, x:p[0], y:p[1], vorn:true }); } }
     this.orte.forEach((ziel, i) => {
-      const p = wo(this.h.orte[i]); if (!drin(p)) return;
+      const p = wo(this.h.orte[i]); if (!drin(p) || (ziel.still && this.wahl !== ziel.id)) return;
+      // Nur gewählt sichtbar: ein Kreis mit Namen, nicht anzutippen
+      if (ziel.still) { g.strokeStyle = '#1ad9ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p[0], p[1], 14, 0, 7); g.stroke(); schrift(ziel.name, p[0], p[1] - 24, '#1ad9ff', 13, true); return; }
       g.strokeStyle = '#b9a6ff'; g.globalAlpha = .4 + .6 * schwach; g.beginPath(); g.ellipse(p[0], p[1], 7, 4, -.6, 0, 7); g.stroke(); g.globalAlpha = 1;
       this.ziele.push({ id:ziel.id, art:'nebel', name:ziel.name, ding:ziel.id, v:this.h.orte[i], x:p[0], y:p[1] });
     });

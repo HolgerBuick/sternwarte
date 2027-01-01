@@ -37,5 +37,9 @@ for b in lies('constellations.json'):
     bilder.append(e)
 # Dinge, die keine Sterne sind
 orte = {'andromeda': [10.68, 41.27, 'Andromedagalaxie'], 'orionnebel': [83.82, -5.39, 'Orionnebel']}
+# Nur gezeichnet, wenn gewählt (4. Eintrag): Beispiele zu Begriffen aus dem Buch und die Ausstrahlpunkte der Sternschnuppen
+orte.update({id: [ra, dek, name, 1] for id, ra, dek, name in [('milchzentrum', 266.42, -29.01, 'Mitte der Milchstraße'), ('krebsnebel', 83.63, 22.01, 'Krebsnebel'), ('pegasi51', 344.37, 20.77, '51 Pegasi'),
+    ('quadrantiden', 230, 49, 'Quadrantiden'), ('lyriden', 271, 34, 'Lyriden'), ('eta-aquariiden', 338, -1, 'Eta-Aquariiden'), ('perseiden', 48, 58, 'Perseiden'),
+    ('orioniden', 95, 16, 'Orioniden'), ('leoniden', 152, 22, 'Leoniden'), ('geminiden', 112, 33, 'Geminiden')]})
 json.dump(dict(sterne=sterne, bilder=bilder, orte=orte), open('../daten/sterne.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(sterne), 'Sterne,', len(bilder), 'Sternbilder')

@@ -25,6 +25,17 @@ pruefe('Planeten stehen, wo sie laut NASA (Horizons) stehen: höchstens 1 Grad d
     assert(w < 1, `${n} ${jd}: ${w.toFixed(2)} Grad`);
   }
 });
+pruefe('Ceres, Vesta, Halley stehen, wo sie laut Horizons stehen: höchstens 1 Grad daneben', async () => {
+  for (const [n, jd, ...soll] of lies('tests/klein.json')) {
+    const ist = planet(n, (jd - 2440587.5) * 86400000);
+    const w = Math.acos(Math.min(1, ist.reduce((s, x, i) => s + x * soll[i], 0) / Math.hypot(...ist) / Math.hypot(...soll))) * 180 / Math.PI;
+    assert(w < 1, `${n} ${jd}: ${w.toFixed(2)} Grad`);
+  }
+});
+pruefe('Begriffe aus dem Buch: Jedes Beispiel gibt es, als Ding oder als Punkt am Himmel', async () => {
+  const d = lies('daten/himmel.json').dinge, s = lies('daten/sterne.json'), ids = new Set([...d.map(x => x.id), ...Object.keys(s.orte), ...s.sterne.map(x => x[5]).filter(Boolean)]);
+  for (const x of d.filter(x => x.art === 'begriff')) assert(ids.has(x.zeigt), x.id);
+});
 pruefe('Apollo 11: Die Bahn passt zum Missionsbericht und läuft nie durch Erde oder Mond', async () => {
   const d = lies('daten/apollo11.json'), ort = (l, t) => { let i = l.findIndex(p => p[0] >= t); if (i < 1) i = 1; const a = l[i - 1], b = l[i], s = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * s); };
   const st = Object.fromEntries(d.stationen.map(s => [s.id, s.t])), mondab = t => Math.hypot(...ort(d.schiff, t).map((x, i) => x - ort(d.mond, t)[i])), erdab = t => Math.hypot(...ort(d.schiff, t));

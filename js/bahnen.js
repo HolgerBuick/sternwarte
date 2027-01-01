@@ -12,11 +12,21 @@ const ELEMENTE = {
   pluto:[39.48211675, 0.24882730, 17.14001206, 238.92903833, 224.06891629, 110.30393684, -0.00031596, 0.00005170, 0.00004818, 145.20780515, -0.04062942, -0.01183482],
 };
 export const PLANETEN = Object.keys(ELEMENTE);
+// Kleinkörper: Bahnelemente von JPL Horizons zum 1. Januar 2027 (a in AE, e, Neigung, Knoten, Perihel-Argument, mittlere Anomalie, Grad je Tag)
+const KLEIN = {
+  ceres:[2.766684877, .079907838, 10.586079, 80.247038, 73.059502, 318.797261, .214172906],
+  vesta:[2.361020556, .090274910, 7.143908, 103.698933, 151.382308, 137.238140, .271677969],
+  halley:[17.859889880, .968042449, 162.201440, 59.186138, 112.087582, 195.071389, .013058278],
+};
 export const AE = 149597870.7;
 const RAD = Math.PI / 180;
 /** Julianisches Datum zu einer Zeit in Millisekunden */
 export const julian = ms => ms / 86400000 + 2440587.5;
 function bahn(name, ms) {
+  if (KLEIN[name]) {
+    const [a, ex, i, O, w, M, n] = KLEIN[name], m = M + n * (julian(ms) - 2461406.5);
+    return { a, ex, i:i * RAD, w:w * RAD, O:O * RAD, M:(((m % 360) + 540) % 360 - 180) * RAD };
+  }
   const e = ELEMENTE[name], T = (julian(ms) - 2451545) / 36525;
   const [a, ex, i, L, peri, knoten] = [0, 1, 2, 3, 4, 5].map(k => e[k] + e[k + 6] * T);
   return { a, ex, i:i * RAD, w:(peri - knoten) * RAD, O:knoten * RAD, M:((((L - peri) % 360) + 540) % 360 - 180) * RAD };
@@ -28,8 +38,9 @@ function ort({ a, ex, i, w, O }, E) {
 }
 /** Ort um die Sonne in AE, Ekliptik J2000 */
 export function planet(name, ms) {
-  const b = bahn(name, ms); let E = b.M;
-  for (let n = 0; n < 8; n++) E -= (E - b.ex * Math.sin(E) - b.M) / (1 - b.ex * Math.cos(E));
+  // Bei langgestreckten Bahnen (Halley) beginnt die Näherung am fernsten Punkt, sonst läuft sie davon
+  const b = bahn(name, ms); let E = b.ex > .8 ? Math.PI * Math.sign(b.M || 1) : b.M;
+  for (let n = 0; n < (b.ex > .8 ? 30 : 8); n++) E -= (E - b.ex * Math.sin(E) - b.M) / (1 - b.ex * Math.cos(E));
   return ort(b, E);
 }
 export const ellipse = (name, ms, n = 256) => { const b = bahn(name, ms); return Array.from({ length:n + 1 }, (_, k) => ort(b, k / n * 2 * Math.PI)); };

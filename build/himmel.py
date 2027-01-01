@@ -146,6 +146,37 @@ ding('orionnebel', 'Orionnebel', 'nebel', ['M42'])
 ding('mondphasen', 'Mondphasen', 'ereignis', ['Vollmond', 'Neumond', 'Mondkalender'])
 ding('sonnenfinsternis', 'Sonnenfinsternisse', 'ereignis', ['Sonnenfinsternis', 'Eklipse'])
 ding('mondfinsternis', 'Mondfinsternisse', 'ereignis', ['Mondfinsternis', 'Blutmond'])
+
+# ---------- Begriffe aus dem Buch, die man zeigen kann ----------
+ort('roter-fleck', 'Großer Roter Fleck', 'gegend', -19.3, -48.2, auch=['roter Fleck'], auf='jupiter')
+mars('polkappen', 'Nordpolkappe', 'gegend', 86, 0, auch=['Polkappen', 'Polkappen des Mars'])
+ort('mondmeer', 'Regenmeer', 'gegend', 32.8, -15.6, auch=['Mondmeer', 'Mondmeere', 'Mare Imbrium'])
+ort('mondkrater', 'Krater Clavius', 'krater', -58.8, -14.1, auch=['Mondkrater', 'Clavius'])
+ort('mondrueckseite', 'Mondrückseite', 'gegend', 5, 180, auch=['Rückseite des Mondes'])
+# `bahn`: eigene Bahn um die Sonne (js/bahnen.js), sichtbar im Sonnensystem, wenn gewählt
+ding('ceres', 'Ceres', 'zwergplanet', radius=470, bahn=True)
+ding('vesta', 'Vesta', 'asteroid', ['Asteroid Vesta'], radius=263, bahn=True)
+ding('halley', 'Halleyscher Komet', 'komet', ['Halley', 'Komet Halley'], radius=6, bahn=True)
+ding('asteroidenguertel', 'Asteroidengürtel', 'guertel', ['Asteroiden'], bahn=True)
+ding('kuiperguertel', 'Kuipergürtel', 'guertel', bahn=True)
+# Raumfahrzeuge ohne eigene Mission: `schiff` ist das Modell
+for id, name, schiff, auch in [('saturn-v', 'Saturn V', 'saturnv', ['Mondrakete']), ('apollo-raumschiff', 'Apollo-Raumschiff', 'apollo', ['Kommandokapsel']),
+    ('mondfaehre', 'Mondfähre', 'mondfaehre', ['Lunar Module']), ('orion-raumschiff', 'Orion-Raumschiff', 'orion', []), ('rover', 'Rover', 'curiosity', ['Marsfahrzeug'])]:
+    ding(id, name, 'fahrzeug', auch, schiff=schiff)
+# `zeigt`: Der Begriff hat kein eigenes Bild; gezeigt wird dieses Beispiel (Ding oder Punkt am Himmel aus build/sterne.py)
+for id, name, zeigt, beispiel, auch in [
+    ('saturnringe', 'Ringe des Saturn', 'saturn', None, ['Saturnringe']), ('cassini-teilung', 'Cassinische Teilung', 'saturn', None, ['Cassini-Teilung']),
+    ('kepler-gesetze', 'Keplersche Gesetze', 'sonnensystem', None, ['Kepler']), ('komet', 'Komet', 'halley', None, ['Kometen']),
+    ('asteroid', 'Asteroid', 'vesta', None, ['Kleinplanet']), ('sonnenfleck', 'Sonnenflecken', 'sonne', None, ['Sonnenfleck']),
+    ('raumsonde', 'Raumsonde', 'voyager-1', None, ['Sonde']), ('satellit', 'Satellit', 'sputnik', None, []),
+    ('raumstation', 'Raumstation', 'iss', None, []), ('rakete', 'Rakete', 'saturn-v', None, ['Raketen']),
+    ('milchstrasse', 'Milchstraße', 'milchzentrum', 'Mitte der Milchstraße', ['Galaxis']), ('schwarzes-loch', 'Schwarzes Loch', 'milchzentrum', 'Sagittarius A* in der Mitte der Milchstraße', []),
+    ('galaxie', 'Galaxie', 'andromeda', 'Andromedagalaxie', ['Galaxien']), ('gasnebel', 'Gasnebel', 'orionnebel', 'Orionnebel', []),
+    ('supernova', 'Supernova', 'krebsnebel', 'Krebsnebel, Supernova von 1054', []), ('neutronenstern', 'Neutronenstern', 'krebsnebel', 'Stern im Krebsnebel', []),
+    ('pulsar', 'Pulsar', 'krebsnebel', 'Krebspulsar', []), ('roter-riese', 'Roter Riese', 'beteigeuze', 'Beteigeuze', []),
+    ('exoplanet', 'Exoplanet', 'pegasi51', '51 Pegasi, Planet gefunden 1995', ['Exoplaneten'])]:
+    ding(id, name, 'begriff', auch, zeigt=zeigt, beispiel=beispiel)
+ding('sternschnuppe', 'Sternschnuppen', 'ereignis', ['Sternschnuppe', 'Meteor', 'Perseiden', 'Geminiden'])
 ids = {d['id'] for d in D}
 assert len(ids) == len(D)
 assert all(i in ids for g in GRUPPEN for i in g[2]), [i for g in GRUPPEN for i in g[2] if i not in ids]

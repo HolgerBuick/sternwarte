@@ -60,7 +60,7 @@ export class Szene {
   neu(art) {
     this.welt?.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
     this.vorne?.traverse(o => o.geometry?.dispose()); this.vorne = new THREE.Scene(); this.modelle = []; this.hindernisse = [];
-    this.kamera.clear(); this.art = art; this.welt = new THREE.Scene(); this.ziele = []; this.schilder.replaceChildren();
+    this.kamera.clear(); this.art = art; this.mit = this.klein = this.beiwerk = null; this.welt = new THREE.Scene(); this.ziele = []; this.schilder.replaceChildren();
     const grund = kugel(9000, new THREE.MeshBasicMaterial({ map:bild('sterne.jpg'), side:THREE.BackSide, color:0x777777, depthWrite:false }), 24);
     grund.renderOrder = -1; this.welt.add(grund); this.schritt = null;
   }
@@ -91,9 +91,46 @@ export class Szene {
   }
   stelle(ms) {
     const tage = julian(ms) - 2451545;
+    this.stelleExtra(ms);
     for (const n of PLANETEN) { this.koerper[n].position.copy(weit(planet(n, ms))); this.koerper[n].rotation.y = tage % 1 * 2 * Math.PI; }
     this.koerper.mond.position.copy(this.koerper.erde.position).addScaledVector(V(mondRichtung(ms)), .75);
     this.male();
+  }
+  /** Was nur zu sehen ist, wenn es gewählt ist: Kleinkörper und Gürtel */
+  extra(id) {
+    if (this.art !== 'system' || this.mit === id) return;
+    if (this.beiwerk) { this.welt.remove(this.beiwerk); this.beiwerk.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.beiwerk = null; }
+    for (const z of this.ziele.filter(z => z.extra)) z.e.remove();
+    this.ziele = this.ziele.filter(z => !z.extra); this.klein = null; this.mit = id;
+    const weite = { ceres:34, vesta:34, halley:150, asteroidenguertel:36, kuiperguertel:120 }[id];
+    if (weite) {
+      const g = this.beiwerk = new THREE.Group(); this.welt.add(g);
+      if (id.endsWith('guertel')) {
+        // Punktwolke: innen und außen in AE, Anzahl, halbe Dicke in Grad
+        const [innen, aussen, zahl, dicke] = id === 'asteroidenguertel' ? [2.1, 3.3, 2600, 8] : [30, 50, 3200, 10];
+        let s = 7; const los = () => (s = s * 16807 % 2147483647) / 2147483647;
+        const punkte = Array.from({ length:zahl }, () => { const r = innen + los() * (aussen - innen), w = los() * 2 * Math.PI, h = (los() - los()) * dicke * RAD; return weit([r * Math.cos(w), r * Math.sin(w), r * Math.sin(h)]); });
+        g.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(punkte), new THREE.PointsMaterial({ color:0xc9bfae, size:1.6, sizeAttenuation:false })));
+        const ort = new THREE.Object3D(); ort.position.copy(weit([0, (innen + aussen) / 2, 0])); g.add(ort); this.schild(id, ort, 0);
+      } else {
+        const m = kugel(id === 'halley' ? .16 : .13, new THREE.MeshStandardMaterial({ color:id === 'halley' ? 0xbfe6ff : 0xb8ada0, roughness:1 }), 12);
+        g.add(m, linie(ellipse(id, this.ms, 512).map(weit), 0x1ad9ff, .8)); this.klein = { id, m }; this.schild(id, m, .16);
+        this.stelleExtra(this.ms);
+      }
+      this.ziele.at(-1).extra = true; this.ziele.at(-1).e.classList.add('gewaehlt');
+      this.blick(new THREE.Vector3(), weite, new THREE.Vector3(0, .85, .55));
+    }
+    this.male();
+  }
+  stelleExtra(ms) {
+    this.ms = ms; if (!this.klein) return;
+    const { id, m } = this.klein; m.position.copy(weit(planet(id, ms)));
+    // Der Schweif des Kometen zeigt immer von der Sonne weg und wird nah an ihr lang
+    if (id === 'halley') {
+      if (!m.children.length) m.add(linie([new THREE.Vector3(), new THREE.Vector3()], 0xbfe6ff, .7));
+      const weg = m.position.clone().normalize().multiplyScalar(Math.min(6, 12 / Math.max(1, Math.hypot(...planet(id, ms)))));
+      m.children[0].geometry.setFromPoints([new THREE.Vector3(), weg]);
+    }
   }
   // ---------- Eine Kugel ----------
   globus(ding, orte, gewaehlt) {

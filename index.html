@@ -62,11 +62,17 @@
   <p id="ortmeldung" class="leise" aria-live="polite"></p>
   <div class="reihe" id="orte"></div>
 </dialog>
+<dialog id="kalender" aria-label="In den Kalender">
+  <div class="kopf"><h2>In den Kalender</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
+  <p id="kalenderwas"></p>
+  <div class="reihe"><a id="google" class="knopf" target="_blank" rel="noopener">Google Kalender</a><a id="ics" class="knopf" download="himmel.ics">Anderer Kalender</a></div>
+  <p class="leise">Dein Kalender erinnert dich dann auf dem Handy.</p>
+</dialog>
 <dialog id="menue" aria-label="Menü">
   <div class="kopf"><h2>Observatory</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
   <hb-menue name="Observatory"></hb-menue>
   <p>Ziehen dreht das Bild, zwei Finger (oder das Mausrad) vergrößern. Planeten, Orte und Namen lassen sich antippen.</p>
-  <p>Im Sonnensystem sind Abstände und Größen gestaucht. Die Stellung der Planeten ist mit den <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Näherungsformeln der NASA</a> gerechnet (1800 bis 2050), die des Mondes dort nur ungefähr.</p>
+  <p>Im Sonnensystem sind Abstände und Größen gestaucht. Die Stellung der Planeten ist mit den <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Näherungsformeln der NASA</a> gerechnet (1800 bis 2050), die des Mondes dort nur ungefähr. Ceres, Vesta und der Halleysche Komet nach Bahnelementen von JPL Horizons.</p>
   <p>Die Berge auf dem Mond sind gemessen und hier dreifach überzeichnet.</p>
   <p>Die Bahnen der Sonden und der Artemis-Flüge stammen von <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>. Der Flug von Apollo 11 ist nachgerechnet: Zeiten aus dem Missionsbericht, Mondbahn von Horizons, eine gute Näherung, keine Messung. Für manche Missionen gibt es keine Bahndaten.</p>
   <p>Die Raumfahrzeuge sind vereinfachte Modelle und nicht im richtigen Größenverhältnis.</p>
