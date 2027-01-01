@@ -75,6 +75,10 @@ const wostok = () => [setze(ball(.17, F.silber), 0, .14), setze(walze(.15, .18, 
   ...[0, 1, 2, 3, 4, 5].map(i => setze(ball(.045, F.grau), Math.cos(i * Math.PI / 3) * .17, -.02, Math.sin(i * Math.PI / 3) * .17)), stab([.05, .28, 0], [.2, .46, 0]), stab([-.05, .28, 0], [-.2, .46, 0])];
 const iss = () => [kasten(1, .025, .03, F.grau), quer(walze(.05, .05, .42, F.weiss), Math.PI / 2, 0, 0), setze(quer(walze(.045, .045, .22, F.weiss), 0, 0, Math.PI / 2), 0, -.02, .13), setze(ball(.05, F.silber), 0, -.04, -.2),
   ...[-.47, -.33, .33, .47].flatMap(x => [-1, 1].map(s => setze(kasten(.1, .006, .3, F.gold), x, 0, s * .19))), ...[-.14, .14].map(x => setze(kasten(.09, .14, .006, F.weiss), x, -.09, 0))];
+// Tiangong: ein Mittelstück, zwei Labore quer dazu, lange Solarflügel an deren Enden
+const tiangong = () => [setze(quer(walze(.07, .07, .34, F.weiss), Math.PI / 2, 0, 0), 0, 0, .1), setze(ball(.085, F.weiss), 0, 0, -.1),
+  ...[-1, 1].flatMap(s => [setze(quer(walze(.06, .06, .26, F.weiss), 0, 0, Math.PI / 2), s * .2, 0, -.1), setze(fluegel(.34, .22, .22, s > 0 ? 0 : Math.PI), 0, 0, -.1), setze(fluegel(.07, .2, .1, s > 0 ? 0 : Math.PI), 0, 0, .18)]),
+  setze(walze(.045, .045, .14, F.silber), 0, -.12, -.1)];
 const hubble = () => [walze(.14, .14, .6, F.silber), setze(walze(.165, .165, .22, F.silber), 0, -.2), quer(setze(walze(.145, .145, .02, F.grau), .1, .34, 0), 0, 0, -.6), ...flugel2(.16, .32, .18), stab([0, .05, .14], [0, .25, .34]), setze(quer(schuessel(.06), Math.PI / 2, 0, 0), 0, .25, .34)];
 const webb = () => {
   const spiegel = new THREE.Group(), r = .075;
@@ -129,7 +133,7 @@ const fahne = () => [stab([0, -.5, 0], [0, .4, 0], .02), stab([0, .4, 0], [.5, .
 const unten = () => unterstufe();
 
 const BAU = { apollo, saturnv, s4b:stufeS4B, csm:() => [setze(gruppe(kommando(), versorgung()), 0, .1)], lm:faehre, lmab:unten, lmauf:() => [setze(gruppe(oberstufe()), 0, -.01)], kapsel, schirme, orion, sls,
-  sputnik, wostok, iss, hubble, webb, kepler, voyager, pioneer, newhorizons, cassini, galileo, juno, juice, clipper, mariner, magellan, messenger, bepi, parker, solar, giotto, near, rosetta, dawn, hayabusa, osiris, dart, lucy, psyche:psyche,
+  sputnik, wostok, iss, tiangong, hubble, webb, kepler, voyager, pioneer, newhorizons, cassini, galileo, juno, juice, clipper, mariner, magellan, messenger, bepi, parker, solar, giotto, near, rosetta, dawn, hayabusa, osiris, dart, lucy, psyche:psyche,
   viking, phoenix, rover, curiosity, lunochod, luna9, lander, venera, mondfaehre:faehre, fahne };
 export const MODELLE = Object.keys(BAU);
 export function schiff(art) { const g = gruppe(BAU[art]()); g.name = art; return g; }

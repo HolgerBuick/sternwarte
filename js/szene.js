@@ -98,11 +98,11 @@ export class Szene {
   // ---------- Eine Kugel ----------
   globus(ding, orte, gewaehlt) {
     this.neu('globus');
-    const mond = ding.id === 'mond';
     const mat = ding.id === 'sonne' ? new THREE.MeshBasicMaterial({ map:bild('sonne.jpg') }) : new THREE.MeshStandardMaterial({ map:bild(ding.bild + '.jpg'), roughness:1 });
-    // Mondberge aus den gemessenen Höhen, dreifach überzeichnet, damit man sie sieht
-    if (mond) Object.assign(mat, { displacementMap:bild('mond-hoehe.jpg', false), displacementScale:.031, displacementBias:-.0135, bumpMap:bild('mond-hoehe.jpg', false), bumpScale:6 });
-    const k = kugel(1, mat, mond ? 320 : 64); this.kugel = k; this.welt.add(k);
+    // Berge und Täler aus den gemessenen Höhen, etwa dreifach überzeichnet, damit man sie sieht
+    const relief = { mond:[.031, -.0135, 6], mars:[.025, -.007, 8] }[ding.id];
+    if (relief) Object.assign(mat, { displacementMap:bild(ding.id + '-hoehe.jpg', false), displacementScale:relief[0], displacementBias:relief[1], bumpMap:bild(ding.id + '-hoehe.jpg', false), bumpScale:relief[2] });
+    const k = kugel(1, mat, relief ? 320 : 64); this.kugel = k; this.welt.add(k);
     if (ding.id === 'saturn') k.add(ring(1));
     const licht = new THREE.DirectionalLight(0xffffff, 2.4); licht.position.set(-1.2, .8, 1);
     this.welt.add(new THREE.AmbientLight(0xffffff, .55), licht);
@@ -125,16 +125,16 @@ export class Szene {
   /** Dreht zu einem Ort auf der Kugel (nur, wenn die Wahl von außen kommt) */
   zuOrt(o) { this.blick(new THREE.Vector3(), this.kamera.position.length() / this.enge(), aufKugel(o.breite, o.laenge, 1)); }
   markiere(id) { for (const z of this.ziele) z.e.classList.toggle('gewaehlt', z.id === id); this.male(); }
-  // ---------- ISS über der Erde ----------
-  live() {
+  // ---------- ISS, Tiangong, Hubble über der Erde ----------
+  live(id, name) {
     this.neu('live');
     const erde = kugel(1, new THREE.MeshStandardMaterial({ map:bild('erde.jpg'), roughness:1 }), 64); erde.add(lufthuelle(1));
     const sonne = new THREE.DirectionalLight(0xffffff, 2.2); this.welt.add(erde, sonne, new THREE.AmbientLight(0xffffff, .55));
     this.vorne.environment = this.umgebung(); this.vorne.environmentIntensity = .6; this.vorne.add(new THREE.HemisphereLight(0xffffff, 0x55607a, 2));
     const anker = new THREE.Object3D(), spur = linie(Array.from({ length:96 }, () => new THREE.Vector3()), 0x4fd1c5, .8), hier = kugel(.009, new THREE.MeshBasicMaterial({ color:0xffc93c }), 8);
     this.welt.add(anker, spur, hier); this.hindernisse = [{ o:erde, r:1 }];
-    const modell = this.modell(anker, 'iss', 60); modell.aus = true;
-    this.schild('iss', anker, 0, 'ISS'); this.ziele.at(-1).e.classList.add('schiff'); this.ziele.at(-1).aus = true;
+    const modell = this.modell(anker, id, id === 'hubble' ? 44 : 60); modell.aus = true;
+    this.schild(id, anker, 0, name); this.ziele.at(-1).e.classList.add('schiff'); this.ziele.at(-1).aus = true;
     const ort = new THREE.Object3D(); hier.add(ort); this.schild('ort', ort, 0, ''); const standort = this.ziele.at(-1); standort.vorn = true;
     this.livesicht = { anker, spur, hier, sonne, modell, schild:this.ziele.at(-2), standort };
     this.blick(new THREE.Vector3(), 3.4, new THREE.Vector3(1, .6, -.2));

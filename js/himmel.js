@@ -1,5 +1,6 @@
-// Der Himmel, wie man ihn vom Standort aus sieht: Sterne, Sternbilder, Sonne, Mond, Planeten, ISS.
+// Der Himmel, wie man ihn vom Standort aus sieht: Sterne, Sternbilder, Sonne, Mond, Planeten, ISS, Tiangong, Hubble.
 // Gezeichnet auf eine eigene Fläche; Ziehen sieht sich um, zwei Finger vergrößern, „Kompass“ folgt dem Handy.
+import { SATS } from './iss.js';
 import * as R from './rechnen.js';
 
 const RAD = Math.PI / 180;
@@ -18,7 +19,7 @@ export class Himmel {
     this.sterne = daten.sterne.map(s => ({ v:R.vomRektaszension(s[0], s[1]), m:s[2], farbe:FARBE(s[3]), name:s[4], ding:s[5] }));
     this.bilder = daten.bilder.map(b => ({ ...b, v:R.vomRektaszension(...b.ort), linien:b.linien.map(l => l.map(p => R.vomRektaszension(...p))) }));
     this.orte = Object.entries(daten.orte).map(([id, [ra, dek, name]]) => ({ id, name, v:R.vomRektaszension(ra, dek) }));
-    this.az = 180; this.hoch = 25; this.feld = 100; this.linien = true; this.iss = null; this.wahl = null; this.ziele = [];
+    this.az = 180; this.hoch = 25; this.feld = 100; this.linien = true; this.sats = []; this.wahl = null; this.ziele = [];
     const finger = new Map(); let weg = 0, abstand = 0;
     const weit = () => { const [a, b] = [...finger.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     this.c.onpointerdown = e => { this.c.setPointerCapture(e.pointerId); finger.set(e.pointerId, [e.clientX, e.clientY]); weg = finger.size > 1 ? 99 : 0; if (finger.size === 2) abstand = weit(); };
@@ -54,7 +55,7 @@ export class Himmel {
   zeige(v) { const { az, hoch } = R.hoehe(v); this.az = az; this.hoch = Math.min(80, Math.max(-10, hoch)); this.male(); }
   ortVon(id) {
     const w = this.wandler.find(w => w.id === id); if (w) return w.v;
-    if (id === 'iss') return this.iss?.v ?? null;
+    if (SATS[id]) return this.sats.find(s => s.id === id)?.v ?? null;
     let i = this.sterne.findIndex(s => s.ding === id); if (i >= 0) return this.h.sterne[i];
     i = this.bilder.findIndex(b => b.ding === id); if (i >= 0) return this.h.bilder[i].mitte;
     i = this.orte.findIndex(o => o.id === id); return i >= 0 ? this.h.orte[i] : null;
@@ -128,7 +129,7 @@ export class Himmel {
       if (!['uranus', 'neptun'].includes(w.id) || this.feld < 70 || this.wahl === w.id) schrift(w.name, p[0], p[1] - gross - 9, this.wahl === w.id ? '#1ad9ff' : '#fff', 13, true); g.globalAlpha = 1;
       this.ziele.push({ id:w.id, art:'wandler', name:w.name, ding:w.id, v:w.v, hell:w.hell, x:p[0], y:p[1], vorn:true });
     }
-    if (this.iss) { const p = wo(this.iss.v); if (drin(p)) { g.fillStyle = '#7fe9df'; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); schrift('ISS', p[0], p[1] - 14, '#7fe9df', 13, true); this.ziele.push({ id:'iss', art:'iss', name:'Raumstation ISS', ding:'iss', v:this.iss.v, x:p[0], y:p[1], vorn:true }); } }
+    for (const s of this.sats) { const p = wo(s.v); if (drin(p)) { g.fillStyle = '#7fe9df'; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); schrift(SATS[s.id].name, p[0], p[1] - 14, '#7fe9df', 13, true); this.ziele.push({ id:s.id, art:'sat', name:SATS[s.id].titel, ding:s.id, v:s.v, x:p[0], y:p[1], vorn:true }); } }
     this.orte.forEach((ziel, i) => {
       const p = wo(this.h.orte[i]); if (!drin(p)) return;
       g.strokeStyle = '#b9a6ff'; g.globalAlpha = .4 + .6 * schwach; g.beginPath(); g.ellipse(p[0], p[1], 7, 4, -.6, 0, 7); g.stroke(); g.globalAlpha = 1;

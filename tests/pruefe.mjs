@@ -107,6 +107,12 @@ pruefe('ISS: über der Erde, mit Höhe und Tempo, und am Himmel', async p => {
   assert.match(await p.locator('#issWerte').textContent(), /Höhe4\d\d km/);
   await p.getByRole('button', { name:'Am Himmel zeigen' }).click(); await steht(p, 'iss', 'himmel');
 });
+pruefe('Tiangong und Hubble: live über der Erde, mit eigenem Modell', async p => {
+  for (const [id, titelText, frage] of [['tiangong', 'Raumstation Tiangong', 'Wo ist sie gerade?'], ['hubble', 'Teleskop Hubble', 'Wo ist es gerade?']]) {
+    await dunkel(p, '#himmel/' + id); await p.getByRole('button', { name:frage }).click(); await steht(p, id, 'live'); await titel(p, titelText); await p.locator('#issWerte').waitFor();
+    await p.getByRole('button', { name:'Am Himmel zeigen' }).click(); await steht(p, id, 'himmel'); await p.goto('about:blank');
+  }
+});
 pruefe('ISS ohne Netz: kein Fehler, nur ein Hinweis', async p => {
   await p.route('https://celestrak.org/**', r => r.fulfill({ status:200, contentType:'text/plain', headers:{ 'access-control-allow-origin':'*' }, body:'No GP data found' }));
   await dunkel(p, '#himmel/iss'); await p.getByRole('button', { name:'Wo ist sie gerade?' }).click(); await p.getByText('Ohne Netz sind keine aktuellen Bahndaten da.').waitFor();

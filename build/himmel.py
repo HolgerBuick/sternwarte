@@ -39,6 +39,7 @@ gruppe('mission-erdbahn', 'Um die Erde')
 mission('sputnik', 'Sputnik 1', 1957, 'sputnik', 'erde', ['Satellit'])
 mission('wostok-1', 'Wostok 1', 1961, 'wostok', 'erde', ['Gagarin', 'Vostok'])
 mission('iss', 'Raumstation ISS', 1998, 'iss', 'erde', ['ISS', 'International Space Station'])
+mission('tiangong', 'Raumstation Tiangong', 2021, 'tiangong', 'erde', ['Tiangong', 'CSS', 'chinesische Raumstation'])
 dabei('hubble', 'james-webb')
 mission('kepler-teleskop', 'Teleskop Kepler', 2009, 'kepler', 'erde', ['Kepler'], [('2009-03-07', 'Start'), ('2018-10-30', 'Ende')], -227)
 

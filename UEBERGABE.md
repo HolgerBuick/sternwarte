@@ -1,5 +1,10 @@
 # Übergabe
 
+## Mars-Relief, Tiangong und Hubble
+- Mars hat Berge und Täler (`bilder/mars-hoehe.jpg`, MOLA, etwa dreifach überzeichnet).
+- ISS, Tiangong und Hubble: live über der Erde und am Himmel (`SATS` in `js/iss.js`; alle Bahndaten in `sternwarte-iss`). Neue Kennung `himmel/tiangong`.
+- CelesTrak lehnt zu häufiges Abfragen ab; die App fragt höchstens alle zwei Stunden.
+
 ## Stand (1.1.2027, Monde und Pluto)
 - Pluto (auch mit Bahn im Sonnensystem) und neun Monde (`bei` = Mutterkörper), erreichbar über die Karte des Planeten und die Suche. Deimos und Titania fehlen: keine vollständige Karte gefunden.
 - Ortsnamen auf den Kugeln (`daten/namen.json`) sind nur Beschriftung, keine Dinge.

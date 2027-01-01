@@ -15,6 +15,16 @@ for name, adresse in DATEIEN.items():
     daten = urllib.request.urlopen(urllib.request.Request(adresse, headers={'User-Agent': 'Mozilla/5.0 sternwarte'}), timeout=300).read()
     open(name, 'wb').write(daten); print(name, len(daten) // 1000, 'kB')
 
+# Höhen des Mars: MOLA (Mars Global Surveyor) bei USGS Astrogeology, gemeinfrei. Die Pole (je 2 Grad) fehlen und werden verlängert.
+from io import BytesIO
+from PIL import Image
+MOLA = 'https://astrogeology.usgs.gov/ckan/dataset/83c20dbd-e2b3-4e5b-b019-f13d4fdffa38/resource/57f84b24-d56c-42dd-a34d-cf9d61a82d2c/download/mars_mgs_mola_dem_mosaic_global_1024.jpg'
+roh = Image.open(BytesIO(urllib.request.urlopen(urllib.request.Request(MOLA, headers={'User-Agent': 'Mozilla/5.0 sternwarte'}), timeout=300).read())).convert('L')
+rand = (512 - roh.height) // 2
+hoch = Image.new('L', (roh.width, 512)); hoch.paste(roh, (0, rand))
+hoch.paste(roh.crop((0, 0, roh.width, 1)).resize((roh.width, rand)), (0, 0)); hoch.paste(roh.crop((0, roh.height - 1, roh.width, roh.height)).resize((roh.width, 512 - rand - roh.height)), (0, rand + roh.height))
+hoch.save('mars-hoehe.jpg', quality=85, optimize=True); print('mars-hoehe', os.path.getsize('mars-hoehe.jpg') // 1000, 'kB')
+
 # ---------- Die großen Monde und Pluto ----------
 # Karten der US-Geologiebehörde (USGS Astrogeology) und von NASA/JPL (Enceladus, PIA18435), gemeinfrei.
 # `links0`: die Karte beginnt bei 0 Grad und wird auf die Mitte 0 gedreht, wie die anderen. Nie Fotografiertes wird dunkelgrau.
