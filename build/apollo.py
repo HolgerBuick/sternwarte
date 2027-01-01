@@ -174,23 +174,23 @@ def knapp(l):   # Punkte sparen: nur, wo die Bahn sich krümmt oder lange nichts
     return [[round(float(t)), *[round(float(c), 1) for c in p]] for t, p in aus]
 
 stationen = [
-    (0, 'start', 'Start', 'Die Saturn V hebt in Florida ab, mit Neil Armstrong, Buzz Aldrin und Michael Collins.', 'erde'),
-    (TLI, 'zum-mond', 'Kurs auf den Mond', 'Nach anderthalb Runden um die Erde zündet die dritte Stufe und schickt das Schiff auf den Weg.', 'erde'),
-    (get(33), 'unterwegs', 'Unterwegs', 'Drei Tage dauert die Reise. Das Schiff wird dabei immer langsamer, bis der Mond stärker zieht als die Erde.', 'alles'),
-    (LOI, 'mondbahn', 'In der Mondbahn', 'Hinter dem Mond, ohne Funkkontakt, bremst das Triebwerk. Das Schiff kreist jetzt um den Mond.', 'mond'),
-    (TRENN, 'trennung', 'Die Fähre trennt sich', 'Armstrong und Aldrin steigen in die Mondfähre „Adler“. Collins bleibt im Mutterschiff „Columbia“.', 'mond'),
-    (LAND, 'landung', 'Landung', '„Der Adler ist gelandet.“ Meer der Ruhe, 20. Juli 1969.', 'mond'),
-    (get(109, 24, 15), 'erster-schritt', 'Erster Schritt', '„Das ist ein kleiner Schritt für einen Menschen, ein riesiger Sprung für die Menschheit.“', 'mond'),
-    (AUF, 'aufstieg', 'Abflug vom Mond', 'Nach gut 21 Stunden hebt die obere Hälfte der Fähre wieder ab.', 'mond'),
-    (KOPPEL, 'kopplung', 'Wieder vereint', 'Die Fähre koppelt an das Mutterschiff an.', 'mond'),
-    (TEI, 'heimflug', 'Heimflug', 'Hinter dem Mond zündet das Triebwerk noch einmal: zurück zur Erde.', 'mond'),
-    (EI, 'eintritt', 'Eintritt in die Luft', 'Mit fast 40 000 km/h trifft die Kapsel auf die Lufthülle.', 'erde'),
-    (WASSER, 'wasserung', 'Wasserung', 'An Fallschirmen in den Pazifik, acht Tage nach dem Start.', 'erde'),
+    (0, 'start', 'Start', 'erde'),
+    (TLI, 'zum-mond', 'Kurs auf den Mond', 'erde'),
+    (get(33), 'unterwegs', 'Unterwegs', 'alles'),
+    (LOI, 'mondbahn', 'In der Mondbahn', 'mond'),
+    (TRENN, 'trennung', 'Die Fähre trennt sich', 'mond'),
+    (LAND, 'landung', 'Landung', 'mond'),
+    (get(109, 24, 15), 'erster-schritt', 'Erster Schritt', 'mond'),
+    (AUF, 'aufstieg', 'Abflug vom Mond', 'mond'),
+    (KOPPEL, 'kopplung', 'Wieder vereint', 'mond'),
+    (TEI, 'heimflug', 'Heimflug', 'mond'),
+    (EI, 'eintritt', 'Eintritt in die Luft', 'erde'),
+    (WASSER, 'wasserung', 'Wasserung', 'erde'),
 ]
 json.dump(dict(start=START, ende=WASSER,
     mond=[[round(float(t)), *[round(float(c), 1) for c in mond(t)]] for t in np.arange(-3600, WASSER+3600+1, 3600)],
     schiff=knapp(schiff), faehre=knapp(faehre),
-    stationen=[dict(t=round(t), id=i, name=nm, text=x_, blick=b) for t, i, nm, x_, b in stationen]),
+    stationen=[dict(t=round(t), id=i, name=nm, blick=b) for t, i, nm, b in stationen]),
     open('../daten/apollo11.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 for h in (10, 26, 61.66):
     p = min(schiff, key=lambda z: abs(z[0]-h*3600))

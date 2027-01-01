@@ -1,8 +1,9 @@
-// Die drei räumlichen Bilder: Sonnensystem, ein Himmelskörper als Kugel, der Flug zum Mond.
+// Die räumlichen Bilder: Sonnensystem (auch mit der Reise einer Sonde), ein Himmelskörper als Kugel, der Flug zum Mond, ein Raumfahrzeug aus der Nähe.
 // Gerechnet wird in der Ekliptik (z = Norden); im Bild ist y oben.
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { PLANETEN, planet, ellipse, mondRichtung, julian } from './bahnen.js';
+import { schiff, flamme } from './schiffe.js';
 
 const V = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const RAD = Math.PI / 180, SCHIEFE = 23.43929 * RAD;
@@ -20,6 +21,21 @@ function ring(r) {
   for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - r * 1.24) / (r * 1.06), .5);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map:bild('saturnring.png'), side:THREE.DoubleSide, transparent:true }));
   m.rotation.x = -Math.PI / 2; return m;
+}
+/** Blauer Schimmer um die Erde */
+function lufthuelle(r) {
+  return kugel(r * 1.035, new THREE.ShaderMaterial({ side:THREE.BackSide, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 n; varying vec3 v;
+void main() { vec4 m = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = m.xyz; gl_Position = projectionMatrix * m;
+#include <logdepthbuf_vertex>
+}`,
+    fragmentShader:`#include <logdepthbuf_pars_fragment>
+varying vec3 n; varying vec3 v;
+void main() {
+#include <logdepthbuf_fragment>
+float a = smoothstep(0., .27, dot(normalize(n), normalize(v))); gl_FragColor = vec4(.25, .55, 1., a * a * .85); }` }), 48);
 }
 /** Gestaucht: Abstände mit der Wurzel, Größen noch stärker */
 const weit = p => { const v = V(p), r = v.length(); return v.multiplyScalar(10 * Math.sqrt(r) / r); };
@@ -43,6 +59,7 @@ export class Szene {
   }
   neu(art) {
     this.welt?.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
+    this.vorne?.traverse(o => o.geometry?.dispose()); this.vorne = new THREE.Scene(); this.modelle = []; this.hindernisse = [];
     this.kamera.clear(); this.art = art; this.welt = new THREE.Scene(); this.ziele = []; this.schilder.replaceChildren();
     const grund = kugel(9000, new THREE.MeshBasicMaterial({ map:bild('sterne.jpg'), side:THREE.BackSide, color:0x777777, depthWrite:false }), 24);
     grund.renderOrder = -1; this.welt.add(grund); this.schritt = null;
@@ -57,7 +74,9 @@ export class Szene {
     this.neu('system');
     const sonne = kugel(2, new THREE.MeshBasicMaterial({ map:bild('sonne.jpg') }));
     this.welt.add(sonne, new THREE.PointLight(0xffffff, 3.2, 0, 0), new THREE.AmbientLight(0xffffff, .22));
-    this.schild('sonne', sonne, 2);
+    this.schild('sonne', sonne, 2); this.hindernisse = [{ o:sonne, r:2 }];
+    this.vorne.environment = this.umgebung(); this.vorne.environmentIntensity = .5;
+    this.vorne.add(new THREE.HemisphereLight(0xffffff, 0x55607a, 2.2));
     this.koerper = {};
     for (const n of PLANETEN) {
       const r = dick(this.radien[n]), m = kugel(r, new THREE.MeshStandardMaterial({ map:bild(n + '.jpg'), roughness:1 }), 32);
@@ -101,36 +120,117 @@ export class Szene {
   /** Dreht zu einem Ort auf der Kugel (nur, wenn die Wahl von außen kommt) */
   zuOrt(o) { this.blick(new THREE.Vector3(), this.kamera.position.length() / this.enge(), aufKugel(o.breite, o.laenge, 1)); }
   markiere(id) { for (const z of this.ziele) z.e.classList.toggle('gewaehlt', z.id === id); this.male(); }
+  // ---------- Reise einer Sonde durchs Sonnensystem ----------
+  reise(id, name, art, bahn, tag) {
+    this.system(tag * 86400000); this.art = 'reise';
+    const punkte = bahn.map(p => weit(p.slice(1)));
+    const ganz = linie(punkte, 0x4fd1c5, .35), schon = linie(punkte, 0x4fd1c5); this.welt.add(ganz, schon);
+    const anker = new THREE.Object3D(); this.welt.add(anker);
+    this.sonde = { bahn, schon, anker, modell:this.modell(anker, art, 60) };
+    this.schild(id, anker, 0, name); this.ziele.at(-1).e.classList.add('schiff');
+    // So weit weg, dass die ganze Bahn Platz hat
+    const weitest = Math.max(12, ...punkte.map(p => p.length()));
+    this.blick(new THREE.Vector3(), weitest * 2.5, new THREE.Vector3(0, .85, .55));
+    this.griff.maxDistance = 900;
+  }
+  reisezeit(tag) {
+    const { bahn, schon, anker, modell } = this.sonde;
+    this.stelle(tag * 86400000);
+    anker.position.copy(weit(this.ortIn(bahn, tag)));
+    // Die Linie bis hierher; das letzte Stück reicht genau bis zur Sonde
+    const n = bahn.filter(p => p[0] <= tag).length, ort = schon.geometry.attributes.position;
+    for (let i = 0; i < bahn.length; i++) ort.setXYZ(i, ...(i < n ? weit(bahn[i].slice(1)) : anker.position).toArray());
+    ort.needsUpdate = true; schon.geometry.setDrawRange(0, Math.min(bahn.length, n + 1)); schon.geometry.computeBoundingSphere();
+    // Die Antenne zeigt nach Hause
+    modell.oben.copy(this.koerper.erde.position).sub(anker.position).normalize();
+    this.male();
+  }
+  // ---------- Ein Raumfahrzeug aus der Nähe ----------
+  schau(art) {
+    this.neu('schiff');
+    const sonne = new THREE.DirectionalLight(0xffffff, 2.2); sonne.position.set(-1, 1.2, 1.4);
+    this.welt.add(sonne, new THREE.HemisphereLight(0xbfd4ff, 0x40352a, 1.1), schiff(art));
+    this.welt.environment = this.umgebung(); this.welt.environmentIntensity = 1;
+    this.blick(new THREE.Vector3(), 2.5, new THREE.Vector3(.75, .3, 1));
+    this.griff.minDistance = 1; this.griff.maxDistance = 8;
+  }
+  /** Etwas Helles rundum, damit Metall glänzt statt schwarz zu sein */
+  umgebung() {
+    if (this.spiegel) return this.spiegel;
+    const s = new THREE.Scene(), feld = (farbe, x, y, z, r) => { const k = kugel(r, new THREE.MeshBasicMaterial({ color:farbe }), 12); k.position.set(x, y, z); s.add(k); };
+    s.background = new THREE.Color(0x20283a); feld(0xffffff, -5, 6, 7, 2.5); feld(0x9db8ff, 8, 1, -3, 3); feld(0x8a6a48, 0, -9, 0, 6);
+    const g = new THREE.PMREMGenerator(this.r); this.spiegel = g.fromScene(s).texture; g.dispose();
+    return this.spiegel;
+  }
+  /** Ein Modell, das am Anker hängt und auf dem Bild immer `px` Punkte groß ist */
+  modell(anker, art, px) {
+    const ganz = new THREE.Group(), feuer = flamme(), koerper = schiff(art); feuer.visible = false; ganz.add(koerper, feuer); this.vorne.add(ganz);
+    const m = { anker, ganz, koerper, feuer, px, art, oben:new THREE.Vector3(0, 1, 0), heben:0, aus:false };
+    this.modelle.push(m); return m;
+  }
+  wechsle(m, art) {
+    if (m.art === art) return;
+    m.ganz.remove(m.koerper); m.koerper = schiff(art); m.ganz.add(m.koerper); m.art = art;
+  }
+  zeichneModelle() {
+    if (!this.modelle.length) return;
+    const h = this.r.domElement.clientHeight, ein = 2 * Math.tan(this.kamera.fov * RAD / 2) / h, p = new THREE.Vector3(), weg = new THREE.Vector3(), q = new THREE.Vector3();
+    for (const m of this.modelle) {
+      m.anker.getWorldPosition(p);
+      // Hinter Erde, Mond oder Sonne ist nichts zu sehen
+      weg.copy(p).sub(this.kamera.position); const lang = weg.length(); weg.divideScalar(lang);
+      const verdeckt = this.hindernisse.some(({ o, r }) => { o.getWorldPosition(q).sub(this.kamera.position); const s = q.dot(weg); return s > 0 && s < lang - r * .02 && q.lengthSq() - s * s < r * r * .98; });
+      m.ganz.visible = !m.aus && !verdeckt;
+      const gross = m.px * ein * lang;
+      m.ganz.scale.setScalar(gross); m.ganz.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), m.oben); m.ganz.position.copy(p).addScaledVector(m.oben, gross * m.heben);
+    }
+    this.r.autoClear = false; this.r.clearDepth(); this.r.render(this.vorne, this.kamera); this.r.autoClear = true;
+  }
   // ---------- Flug zum Mond (1 Einheit = 1000 km) ----------
   flug(d) {
     this.neu('flug'); this.d = d;
     const erde = kugel(6.371, new THREE.MeshStandardMaterial({ map:bild('erde.jpg'), roughness:1 }), 64);
+    erde.add(lufthuelle(6.371));
     const mond = kugel(1.737, new THREE.MeshStandardMaterial({ map:bild('mond.jpg'), roughness:1 }), 64);
     const sonne = new THREE.DirectionalLight(0xffffff, 2.2);
     sonne.position.copy(V(planet('erde', d.start * 1000).map(x => -x)));
     this.welt.add(erde, mond, sonne, new THREE.AmbientLight(0xffffff, .4));
+    this.hindernisse = [{ o:erde, r:6.371 }, { o:mond, r:1.737 }];
     const punkte = (von, bis) => d.schiff.filter(p => p[0] >= von && p[0] <= bis);
-    const zeit = id => d.stationen.find(s => s.id === id).t;
-    const loi = zeit('mondbahn'), tei = zeit('heimflug'), art = [[0, loi, 0x4fd1c5], [tei, d.ende, 0xffa94d]];
+    const zeit = this.zeit = Object.fromEntries(d.stationen.map(s => [s.id, s.t])), kreist = zeit.mondbahn !== undefined;
+    const art = [[0, kreist ? zeit.mondbahn : d.mitte, 0x4fd1c5], [kreist ? zeit.heimflug : d.mitte, d.ende, 0xffa94d]];
     this.wege = art.map(([von, bis, farbe]) => {
       const p = punkte(von - 1, bis + 1), v = p.map(z => V(z.slice(1)).divideScalar(1000));
       const ganz = linie(v, farbe, .3), schon = linie(v, farbe); this.welt.add(ganz, schon);
       return { p, schon };
     });
     // Die Kreise um den Mond wandern mit ihm: gezeigt wird, wie sie vom Mond aus aussehen
-    const um = punkte(loi, loi + 7600).map(z => V(z.slice(1)).sub(V(this.ortIn(d.mond, z[0]))).divideScalar(1000));
-    this.mondkreis = linie(um, 0xffc93c, .9); this.welt.add(this.mondkreis);
-    const schiff = new THREE.Object3D(), faehre = new THREE.Object3D(); this.welt.add(schiff, faehre);
-    // Ein Punkt, der immer gleich groß bleibt: Das Schiff selbst wäre viel zu klein
-    const marke = farbe => new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.PointsMaterial({ color:farbe, size:7 * Math.min(devicePixelRatio, 2), sizeAttenuation:false }));
-    schiff.add(marke(0xffffff)); const punktFaehre = marke(0xffc93c); faehre.add(punktFaehre); this.punktFaehre = punktFaehre;
-    const platz = new THREE.Object3D(); platz.position.copy(aufKugel(.674, 23.473, 1.76)); mond.add(platz);
-    platz.add(kugel(.025, new THREE.MeshBasicMaterial({ color:0xffc93c }), 8));
-    this.koerper = { erde, mond, schiff, faehre };
+    this.mondkreis = null;
+    if (kreist) {
+      const um = punkte(zeit.mondbahn, zeit.mondbahn + 7600).map(z => V(z.slice(1)).sub(V(this.ortIn(d.mond, z[0]))).divideScalar(1000));
+      this.mondkreis = linie(um, 0xffc93c, .9); this.welt.add(this.mondkreis);
+    }
+    const schiffOrt = new THREE.Object3D(), faehre = new THREE.Object3D(); this.welt.add(schiffOrt, faehre);
+    const umwelt = this.vorne.environment = this.umgebung(); this.vorne.environmentIntensity = .5;
+    const licht = sonne.clone(); this.vorne.add(licht, new THREE.AmbientLight(0xffffff, .7));
+    this.schiffM = this.modell(schiffOrt, d.faehre ? 'saturnv' : 'sls', 74); this.faehreM = null;
+    this.koerper = { erde, mond, schiff:schiffOrt, faehre };
     this.schild('erde', erde, 6.4); this.schild('mond', mond, 1.8);
-    this.schild('apollo-11', schiff, 0, 'Columbia'); this.ziele.at(-1).e.classList.add('schiff');
-    this.schild('apollo-11', faehre, 0, 'Adler'); this.ziele.at(-1).e.classList.add('schiff', 'unten'); this.faehrenschild = this.ziele.at(-1);
-    this.griff.minDistance = 3; this.griff.maxDistance = 2500; this.fokus = null;
+    this.schild(d.id, schiffOrt, 0, d.faehre ? 'Columbia' : 'Orion'); this.ziele.at(-1).e.classList.add('schiff');
+    this.faehrenschild = null;
+    if (d.faehre) {
+      this.faehreM = this.modell(faehre, 'lm', 60);
+      const platz = new THREE.Object3D(); platz.position.copy(aufKugel(.674, 23.473, 1.737)); mond.add(platz);
+      platz.add(kugel(.012, new THREE.MeshBasicMaterial({ color:0xffc93c }), 8));
+      // Die Fahne steht ein Stück neben der Fähre
+      const daneben = new THREE.Object3D(); daneben.position.copy(aufKugel(-.6, 30, 1.737)); mond.add(daneben);
+      this.platz = platz; this.rest = this.modell(platz, 'lmab', 60); this.fahne = this.modell(daneben, 'fahne', 30);
+      this.schild(d.id, faehre, 0, 'Adler'); this.ziele.at(-1).e.classList.add('schiff', 'unten'); this.faehrenschild = this.ziele.at(-1);
+    }
+    // „Alles“ zeigt die ganze Bahn mit Erde und Mond
+    const rahmen = new THREE.Box3().setFromPoints([new THREE.Vector3(), ...d.schiff.map(p => V(p.slice(1)).divideScalar(1000))]), masse = rahmen.getSize(new THREE.Vector3());
+    this.alles = { mitte:rahmen.getCenter(new THREE.Vector3()), abstand:Math.max(masse.x, masse.z) * 1.35 };
+    this.griff.minDistance = 3; this.griff.maxDistance = 4000; this.fokus = null;
   }
   ortIn(liste, t) {
     let a = 0, b = liste.length - 1;
@@ -139,7 +239,7 @@ export class Szene {
     return [1, 2, 3].map(i => p[i] + (q[i] - p[i]) * s);
   }
   flugzeit(t) {
-    const d = this.d, { erde, mond, schiff, faehre } = this.koerper;
+    const d = this.d, { erde, mond, schiff:ort, faehre } = this.koerper;
     const m = V(this.ortIn(d.mond, t)).divideScalar(1000); mond.position.copy(m);
     // Gebundene Drehung: Länge 0 zeigt zur Erde
     const x = m.clone().negate().normalize(), oben = new THREE.Vector3(0, 1, 0); oben.addScaledVector(x, -x.dot(oben)).normalize();
@@ -147,24 +247,81 @@ export class Szene {
     const w = (280.46061837 + 360.98564736629 * (julian((d.start + t) * 1000) - 2451545)) % 360 * RAD;
     const aeq = (a, b, c) => V([a, b * Math.cos(SCHIEFE) + c * Math.sin(SCHIEFE), -b * Math.sin(SCHIEFE) + c * Math.cos(SCHIEFE)]);
     erde.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(aeq(Math.cos(w), Math.sin(w), 0), aeq(0, 0, 1), aeq(-Math.sin(w), Math.cos(w), 0).negate()));
-    schiff.position.copy(V(this.ortIn(d.schiff, t))).divideScalar(1000);
-    const getrennt = t > d.faehre[0][0] && t < d.faehre.at(-1)[0];
-    faehre.position.copy(getrennt ? V(this.ortIn(d.faehre, t)).divideScalar(1000) : schiff.position); this.faehrenschild.aus = !getrennt; this.punktFaehre.visible = getrennt;
+    ort.position.copy(V(this.ortIn(d.schiff, t))).divideScalar(1000);
+    const getrennt = !!d.faehre && t > d.faehre[0][0] && t < d.faehre.at(-1)[0];
+    faehre.position.copy(getrennt ? V(this.ortIn(d.faehre, t)).divideScalar(1000) : ort.position);
+    if (this.faehrenschild) this.faehrenschild.aus = !getrennt;
+    mond.updateMatrixWorld();
+    this.gestalt(t, getrennt);
     for (const { p, schon } of this.wege) schon.geometry.setDrawRange(0, p.filter(z => z[0] <= t).length);
-    this.mondkreis.position.copy(m); const um = d.stationen; this.mondkreis.visible = t >= um.find(s => s.id === 'mondbahn').t && t <= um.find(s => s.id === 'heimflug').t;
+    if (this.mondkreis) { this.mondkreis.position.copy(m); this.mondkreis.visible = t >= this.zeit.mondbahn && t <= this.zeit.heimflug; }
     if (this.fokus) this.folge(); this.male();
   }
+  /** Wie sehen die Fahrzeuge gerade aus: welche Stufen, wohin zeigen sie, brennt ein Triebwerk? */
+  gestalt(t, getrennt) {
+    const d = this.d, z = this.zeit, s = this.schiffM, { mond } = this.koerper;
+    const fahrt = (liste, beimMond) => {
+      const a = V(this.ortIn(liste, t - 40)), b = V(this.ortIn(liste, t + 40));
+      if (beimMond) { a.sub(V(this.ortIn(d.mond, t - 40))); b.sub(V(this.ortIn(d.mond, t + 40))); }
+      return b.sub(a).normalize();
+    };
+    const vomMond = o => o.position.clone().sub(mond.position).normalize();
+    const beimMond = s.anker.position.distanceTo(mond.position) < 20;
+    const brennt = (von, bis) => t >= von && t <= bis;
+    let art, feuer = null, richtung = 1;   // richtung −1: das Heck zeigt nach vorn (bremsen)
+    const eintritt = z.eintritt;
+    if (t >= d.ende - 420) { art = 'schirme'; }
+    else if (t >= eintritt - 900) { art = 'kapsel'; richtung = -1; if (brennt(eintritt - 60, eintritt + 500)) feuer = [-.23, 2.6]; }
+    else if (d.faehre) {
+      if (t < 540) { art = 'saturnv'; feuer = [-.55, 1]; }
+      else if (t < 10260) { art = 's4bcsm'; if (brennt(9856, 10260)) feuer = [-.38, 1.4]; }
+      else if (t < z.trennung) { art = 'apollo'; if (brennt(z.mondbahn - 20, z.mondbahn + 370)) { feuer = [-.56, 1]; richtung = -1; } }
+      else if (t < z.kopplung) art = 'csm';
+      else { art = 'csm'; if (brennt(z.heimflug - 5, z.heimflug + 150)) feuer = [-.37, 1]; }
+    } else {
+      if (t < 500) { art = 'sls'; feuer = [-.55, 1]; }
+      else { art = 'orion'; if (brennt(z['zum-mond'] - 300, z['zum-mond'] + 100)) feuer = [-.23, 1]; }
+    }
+    this.wechsle(s, art === 's4bcsm' ? 's4b' : art);
+    if (art === 's4bcsm' && !s.csm) { s.csm = schiff('csm'); s.csm.position.y = .5; }
+    if (s.csm) { if (art === 's4bcsm') s.koerper.add(s.csm); else s.csm.removeFromParent(); }
+    // Am Start steht die Rakete senkrecht, am Fallschirm hängt die Kapsel nach unten
+    if (t < 150 || art === 'schirme') s.oben.copy(s.anker.position).normalize();
+    else s.oben.copy(fahrt(d.schiff, beimMond)).multiplyScalar(richtung);
+    this.zuende(s, feuer);
+    if (!d.faehre) return;
+    const f = this.faehreM, gelandet = brennt(z.landung, z.aufstieg);
+    f.aus = !getrennt; this.rest.aus = t <= z.aufstieg; this.fahne.aus = t < z['erster-schritt'];
+    const hoch = this.platz.getWorldPosition(new THREE.Vector3()).sub(mond.position).normalize();
+    this.rest.oben.copy(hoch); this.fahne.oben.copy(hoch); this.rest.heben = .27; this.fahne.heben = .5;
+    this.wechsle(f, t < z.aufstieg ? 'lm' : 'lmauf');
+    f.heben = gelandet ? .27 : 0; f.oben.copy(getrennt ? vomMond(f.anker) : s.oben);
+    this.zuende(f, getrennt && brennt(z.landung - 760, z.landung - 5) ? [-.25, .8] : getrennt && brennt(z.aufstieg, z.aufstieg + 420) ? [-.18, .8] : null);
+  }
+  zuende(m, feuer) { m.feuer.visible = !!feuer; if (feuer) { m.feuer.position.y = feuer[0]; m.feuer.scale.setScalar(feuer[1]); } }
   /** Wohin die Kamera sieht: alles, erde, mond, schiff. Sie geht danach mit. */
-  sieh(was) {
-    this.fokus = was; const { erde, mond, schiff } = this.koerper;
-    const mitte = was === 'alles' ? erde.position.clone().add(mond.position).multiplyScalar(.5) : ({ erde, mond, schiff })[was].position.clone();
+  sieh(was, t) {
+    this.fokus = was; const { erde, mond, schiff:ort } = this.koerper;
+    const mitte = was === 'alles' ? this.alles.mitte : ({ erde, mond, schiff:ort })[was].position.clone();
     // Bei Erde und Schiff von der Seite, auf der das Schiff gerade ist
-    const nah = was === 'erde' || was === 'schiff', zum = schiff.position.clone().sub(erde.position).normalize();
-    this.blick(mitte, { alles:560, erde:40, mond:11, schiff:14 }[was], nah ? zum.add(new THREE.Vector3(0, .45, 0)) : new THREE.Vector3(.1, 1, .25));
+    const nah = was === 'erde' || was === 'schiff', zum = ort.position.clone().sub(erde.position).normalize();
+    let abstand = { alles:this.alles.abstand, erde:40, mond:11, schiff:14 }[was], richtung = nah ? zum.add(new THREE.Vector3(0, .45, 0)) : new THREE.Vector3(.1, 1, .25);
+    // Während der Landung: auf den Landeplatz schauen, schräg, damit man Fähre und Boden sieht
+    if (was === 'mond' && this.d.faehre && t > this.zeit.trennung && t < this.zeit.kopplung) {
+      const hoch = this.platz.getWorldPosition(new THREE.Vector3()).sub(mond.position).normalize();
+      richtung = hoch.add(new THREE.Vector3(0, .55, 0)); abstand = 6.5;
+    }
+    // Ohne Landung: von der Seite, auf der das Schiff am Mond ist, sonst verdeckt ihn der Mond
+    else if (was === 'mond' && !this.d.faehre) {
+      const weg = ort.position.clone().sub(mond.position);
+      // Schräg von der Schiffsseite und so weit weg, dass Mond und Schiff ins Bild passen
+      abstand = Math.min(60, Math.max(11, weg.length() * 3.4)); richtung = weg.normalize().multiplyScalar(.35).add(new THREE.Vector3(0, 1, 0));
+    }
+    this.blick(mitte, abstand, richtung);
   }
   folge() {
-    const { erde, mond, schiff } = this.koerper;
-    const mitte = this.fokus === 'alles' ? erde.position.clone().add(mond.position).multiplyScalar(.5) : ({ erde, mond, schiff })[this.fokus].position;
+    const { erde, mond, schiff:ort } = this.koerper;
+    const mitte = this.fokus === 'alles' ? this.alles.mitte : ({ erde, mond, schiff:ort })[this.fokus].position;
     this.kamera.position.add(mitte.clone().sub(this.griff.target)); this.griff.target.copy(mitte); this.griff.update();
   }
   // ---------- gemeinsam ----------
@@ -181,7 +338,7 @@ export class Szene {
   male() { if (!this.wartet) this.wartet = requestAnimationFrame(() => { this.wartet = 0; this.zeichne(); }); }
   zeichne() {
     if (!this.welt) return;
-    this.griff.update(); this.welt.add(this.kamera); this.r.render(this.welt, this.kamera); this.schreibeSchilder();
+    this.griff.update(); this.welt.add(this.kamera); this.r.render(this.welt, this.kamera); this.zeichneModelle(); this.schreibeSchilder();
   }
   schreibeSchilder() {
     const b = this.r.domElement.clientWidth, h = this.r.domElement.clientHeight, p = new THREE.Vector3(), belegt = [];
@@ -193,7 +350,7 @@ export class Szene {
       weg ||= p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
       const x = (p.x + 1) / 2 * b, y = (1 - p.y) / 2 * h, hoch = z.r / abstand * h / 1.45;
       z.wo = weg ? null : { x, y, r:Math.max(hoch, 16) };
-      const ty = z.e.classList.contains('unten') ? y + 12 : y - hoch - 14;
+      const unten = z.e.classList.contains('unten'), ty = z.e.classList.contains('schiff') ? y + (unten ? 38 : -44) : y - hoch - 14;
       // Überdecken sich Schilder, gilt das frühere
       const breit = z.e.textContent.length * 7 + 14;
       weg ||= !z.e.classList.contains('gewaehlt') && belegt.some(([ax, ay, ab]) => Math.abs(ax - x) < (ab + breit) / 2 && Math.abs(ay - ty) < 18);

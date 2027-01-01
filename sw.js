@@ -1,6 +1,6 @@
 // Netz zuerst, damit neue Stände sofort ankommen; ohne Netz aus dem Speicher. Bei neuen Dateien: Liste und Nummer ändern.
-const C = 'sternwarte-5', DATEIEN = ['./', 'stil.css', '/baukasten/aussehen.js', '/baukasten/stand.js', '/baukasten/menue.js', 'manifest.webmanifest', 'js/app.js', 'js/szene.js', 'js/bahnen.js', 'js/baukasten.js',
-  'lib/three.module.min.js', 'lib/three.core.min.js', 'lib/OrbitControls.js', 'lib/three-LICENSE', 'daten/himmel.json', 'daten/apollo11.json',
+const C = 'sternwarte-6', DATEIEN = ['./', 'stil.css', '/baukasten/aussehen.js', '/baukasten/stand.js', '/baukasten/menue.js', 'manifest.webmanifest', 'js/app.js', 'js/szene.js', 'js/bahnen.js', 'js/schiffe.js', 'js/baukasten.js',
+  'lib/three.module.min.js', 'lib/three.core.min.js', 'lib/OrbitControls.js', 'lib/three-LICENSE', 'daten/himmel.json', 'daten/apollo11.json', 'daten/artemis1.json', 'daten/artemis2.json', 'daten/bahnen.json',
   'bilder/sonne.jpg', 'bilder/merkur.jpg', 'bilder/venus.jpg', 'bilder/erde.jpg', 'bilder/mars.jpg', 'bilder/jupiter.jpg', 'bilder/saturn.jpg', 'bilder/uranus.jpg', 'bilder/neptun.jpg', 'bilder/sterne.jpg',
   'bilder/saturnring.png', 'bilder/mond.jpg', 'bilder/mond-hoehe.jpg', 'bilder/icon-192.png', 'bilder/icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache:'reload' }))))); });

@@ -1,8 +1,9 @@
 # Übergabe
 
 ## Stand (1.1.2027)
-Was es über ein Ding zu erzählen gibt, steht in der Bibliothek (Astronomie-Buch, gleiche Kennung), nicht hier: Orte auf dem Mars haben keinen eigenen Text. Jede Karte hat „In der Library lesen“ (in der Konsole Meldung `voraus {id:'astronomy/<id>'}`, Katalog `ruft`). Offen: Texte zu Mond und Planeten ebenso dorthin.
-Neu: Mars mit 13 Orten (Landestellen und große Landschaften). Orte auf anderen Kugeln als dem Mond haben in `build/himmel.py` das Feld `auf`. Das Astronomiebuch im Regal hat für dieselben Dinge dieselben Kennungen.
+- Erzählt wird nur in der Library (Astronomie-Buch, gleiche Kennung), auch für Mond, Planeten, Landeplätze und Missionen. Die Karte hat keinen eigenen Knopf dorthin: Die Library leuchtet in der Konsole von selbst.
+- Missionen (Reiter unten): Liste in `himmel.json` (`gruppen`). Mit Bahn (`daten/bahnen.json`) gibt es die Reise durchs Sonnensystem, mit `apollo11.json`/`artemis*.json` den Flug zum Mond, immer ein Modell (`js/schiffe.js`).
+- Keine Bahndaten bei Horizons: Apollo 8 und 13, Mariner, Magellan, Giotto, Venera und andere. Sie zeigen Karte, Modell und Ziel.
 
 ## Stand (30.12.2026)
 Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, Landeplätze, Flug von Apollo 11, Suche, Installieren, offline. Veröffentlicht unter <https://holgerbuick.github.io/sternwarte/> und in der Konsole eingebaut.
@@ -20,8 +21,8 @@ Reihenfolge ist ein Vorschlag.
 - Mars mit Relief (die Landestellen sind da); Merkur mit Orten.
 - Beim Heranfahren schärfere Kacheln für Mond und Mars (`trek.nasa.gov`), z. B. das Tranquility-Tal um Apollo 11.
 - Die großen Monde: Io, Europa, Ganymed, Kallisto, Titan; Phobos und Deimos; Pluto.
-- Weitere Flüge über JPL Horizons: Voyager 1 und 2, Artemis, Apollo 8 und 13, Cassini, New Horizons.
-- Apollo genauer: Mondfähre beim Abstieg, Spaziergang am Landeplatz, Fotos der NASA (frei), Funkzitate.
+- Apollo genauer: Spaziergang am Landeplatz, Fotos der NASA (frei), Funkzitate.
+- Reisen: an Vorbeiflügen nah heranfahren (Jupiter, Saturn mit Monden).
 
 ### Schritt 3: Sternenhimmel
 - Sterne und Sternbilder (z. B. d3-celestial, HYG-Katalog) für Ort und Uhrzeit; Handy an den Himmel halten.
@@ -31,14 +32,12 @@ Reihenfolge ist ein Vorschlag.
 - ISS und andere Satelliten live um die Erde (`celestrak.org`, Rechnung mit satellite.js).
 
 ### Verbinden
-- Aus der Bibliothek direkt „In der Sternwarte zeigen“ (die Lern-App zeigt so einen Knopf bisher nur für Orte auf der Erde).
 - Geschichte: weitere Bezüge (Sputnik, Gagarin, Kopernikus, Kepler, Galilei, Newton); Startplatz in ChronoGlobe.
 - Startseite (`home`, tsoo.de): Eintrag für die Sternwarte.
 - Fernseher: passende Sendungen zu Mond und Planeten.
 - Chemie: Luft der Planeten (CO₂, Methan …).
 
 ### Kleinigkeiten
-- Beim Flug die Erde nach der Uhrzeit drehen und Tag und Nacht zeigen.
 - Namen am Mondrand weniger gedrängt.
 
 ## Für die Cloud-Sitzung

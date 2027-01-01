@@ -1,62 +1,131 @@
 """Alles, was die App zeigen kann: python3 build/himmel.py  ->  daten/himmel.json
 
-Hier werden Namen und Texte gepflegt. Kennung in der Konsole: himmel/<id>. Kennungen nie umbenennen.
-`auch` sind weitere Namen für die Suche."""
+Hier stehen nur Namen, Orte und Daten. Was es zu erzählen gibt, steht in der Library
+(colab-knowledge-graph, Buch astronomy, gleiche Kennung). Kennung in der Konsole: himmel/<id>. Kennungen nie umbenennen.
+`auch` sind weitere Namen für die Suche, `schiff` ist das 3D-Modell (js/schiffe.js)."""
 import json, os
+from datetime import date
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 D = []
-def ding(id, name, art, text, werte=(), auch=(), **mehr):
-    D.append(dict(id=id, name=name, art=art, text=text, werte=list(werte), auch=list(auch), **mehr))
-def planet(id, name, en, text, durchmesser, tag, jahr, monde, grad, r, **mehr):
-    ding(id, name, 'planet', text, [['Durchmesser', durchmesser], ['Ein Tag', tag], ['Ein Jahr', jahr], ['Monde', monde], ['Temperatur', grad]], [en], radius=r, bild=id, **mehr)
+def ding(id, name, art, auch=(), **mehr):
+    D.append(dict(id=id, name=name, art=art, auch=list(auch), **{k: v for k, v in mehr.items() if v is not None}))
 
-ding('sonnensystem', 'Sonnensystem', 'system', 'Die Sonne und alles, was um sie kreist. Abstände und Größen sind hier gestaucht, sonst sähe man außer der Sonne nichts.', auch=['Solar System', 'Planeten'])
-ding('sonne', 'Sonne', 'stern', 'Unser Stern. In ihm steckt fast die ganze Masse des Sonnensystems.', [['Durchmesser', '1 392 700 km'], ['Drehung', '25 bis 35 Tage'], ['Oberfläche', 'rund 5500 °C'], ['Licht zur Erde', '8 Minuten 20 Sekunden']], ['Sun'], radius=696340, bild='sonne')
-planet('merkur', 'Merkur', 'Mercury', 'Der kleinste Planet und der Sonne am nächsten.', '4879 km', '176 Erdentage', '88 Tage', 'keine', '−180 bis 430 °C', 2440)
-planet('venus', 'Venus', 'Venus', 'Unter dichten Wolken der heißeste Planet. Sie dreht sich rückwärts.', '12 104 km', '117 Erdentage', '225 Tage', 'keine', 'rund 465 °C', 6052)
-planet('erde', 'Erde', 'Earth', 'Der einzige Ort, von dem wir wissen, dass es dort Leben gibt.', '12 742 km', '24 Stunden', '365,25 Tage', '1', 'im Mittel 15 °C', 6371)
-ding('mond', 'Mond', 'mond', 'Der Begleiter der Erde. Er zeigt ihr immer dieselbe Seite.', [['Durchmesser', '3475 km'], ['Abstand zur Erde', 'im Mittel 384 400 km'], ['Ein Umlauf', '27,3 Tage'], ['Temperatur', '−170 bis 120 °C']], ['Moon', 'Erdmond'], radius=1737, bild='mond')
-planet('mars', 'Mars', 'Mars', 'Der rote Planet mit dem höchsten Berg und dem größten Graben im Sonnensystem.', '6779 km', '24 Stunden 40 Minuten', '687 Tage', '2', 'im Mittel −60 °C', 3390, auch_=None)
-planet('jupiter', 'Jupiter', 'Jupiter', 'Der größte Planet, eine Kugel aus Gas. Der Große Rote Fleck ist ein Sturm, größer als die Erde.', '139 820 km', '10 Stunden', '11,9 Jahre', 'über 90', 'rund −110 °C', 69911)
-planet('saturn', 'Saturn', 'Saturn', 'Der Planet mit den großen Ringen aus Eis und Gestein.', '116 460 km', '10,7 Stunden', '29,5 Jahre', 'über 140', 'rund −140 °C', 58232)
-planet('uranus', 'Uranus', 'Uranus', 'Ein Eisriese, der auf der Seite liegt.', '50 724 km', '17 Stunden', '84 Jahre', 'über 25', 'rund −195 °C', 25362)
-planet('neptun', 'Neptun', 'Neptune', 'Der fernste Planet, mit den schnellsten Winden.', '49 244 km', '16 Stunden', '165 Jahre', '16', 'rund −200 °C', 24622)
-for d in D: d.pop('auch_', None)
+ding('sonnensystem', 'Sonnensystem', 'system', ['Solar System', 'Planeten'])
+ding('sonne', 'Sonne', 'stern', ['Sun'], radius=696340, bild='sonne')
+for id, name, en, r in [('merkur', 'Merkur', 'Mercury', 2440), ('venus', 'Venus', 'Venus', 6052), ('erde', 'Erde', 'Earth', 6371)]:
+    ding(id, name, 'planet', [en], radius=r, bild=id)
+ding('mond', 'Mond', 'mond', ['Moon', 'Erdmond'], radius=1737, bild='mond')
+for id, name, en, r in [('mars', 'Mars', 'Mars', 3390), ('jupiter', 'Jupiter', 'Jupiter', 69911), ('saturn', 'Saturn', 'Saturn', 58232), ('uranus', 'Uranus', 'Uranus', 25362), ('neptun', 'Neptun', 'Neptune', 24622)]:
+    ding(id, name, 'planet', [en], radius=r, bild=id)
 
-ding('apollo-11', 'Apollo 11', 'flug', 'Die erste Landung von Menschen auf dem Mond, 16. bis 24. Juli 1969.', [['Besatzung', 'Armstrong, Aldrin, Collins'], ['Rakete', 'Saturn V'], ['Dauer', '8 Tage, 3 Stunden']], ['Mondlandung', 'Apollo', 'Adler', 'Eagle', 'Columbia'], breite=0.674, laenge=23.473, jahr=1969)
-def ort(id, name, art, breite, laenge, text, jahr=None, auch=()):
-    ding(id, name, art, text, [['Jahr', str(jahr)]] if jahr else [], auch, breite=breite, laenge=laenge, **({'jahr': jahr} if jahr else {}))
-ort('luna-9', 'Luna 9', 'landung', 7.08, -64.37, 'Die erste weiche Landung auf dem Mond: eine Sonde aus der Sowjetunion.', 1966)
-ort('apollo-12', 'Apollo 12', 'landung', -3.012, -23.422, 'Zweite bemannte Landung, ganz nah bei der Sonde Surveyor 3.', 1969)
-ort('lunochod-1', 'Lunochod 1', 'landung', 38.24, -35.0, 'Das erste ferngesteuerte Fahrzeug auf dem Mond.', 1970, ['Luna 17'])
-ort('apollo-14', 'Apollo 14', 'landung', -3.645, -17.471, 'Alan Shepard spielt auf dem Mond Golf.', 1971)
-ort('apollo-15', 'Apollo 15', 'landung', 26.132, 3.634, 'Zum ersten Mal mit dem Mondauto.', 1971)
-ort('apollo-16', 'Apollo 16', 'landung', -8.973, 15.500, 'Landung im Hochland.', 1972)
-ort('apollo-17', 'Apollo 17', 'landung', 20.191, 30.772, 'Die bisher letzten Menschen auf dem Mond.', 1972)
-ort('change-4', 'Chang’e 4', 'landung', -45.44, 177.60, 'Die erste Landung auf der Rückseite des Mondes, aus China.', 2019, ['Mondrückseite'])
-ort('chandrayaan-3', 'Chandrayaan-3', 'landung', -69.37, 32.32, 'Indiens erste Landung, nahe am Südpol.', 2023)
-ort('change-6', 'Chang’e 6', 'landung', -41.64, -153.99, 'Bringt zum ersten Mal Gestein von der Rückseite zur Erde.', 2024)
-ort('tycho', 'Tycho', 'krater', -43.31, -11.36, 'Ein junger Krater mit hellen Strahlen, die man schon im Fernglas sieht.')
-ort('kopernikus', 'Krater Kopernikus', 'krater', 9.62, -20.08, '93 Kilometer breit und fast 4 Kilometer tief.', auch=['Copernicus'])
-ort('meer-der-ruhe', 'Meer der Ruhe', 'krater', 8.5, 31.4, 'Eine dunkle Ebene aus erstarrter Lava. Hier landete Apollo 11.', auch=['Mare Tranquillitatis'])
+# ---------- Missionen ----------
+GRUPPEN = []
+def gruppe(id, name): GRUPPEN.append([id, name, []])
+def dabei(*ids): GRUPPEN[-1][2].extend(ids)
+def mission(id, name, jahr, schiff, ziel=None, auch=(), stationen=(), horizons=None, art='mission'):
+    """stationen: (Datum, kurze Überschrift). horizons: Nummer bei JPL, dann holt build/bahnen.py die echte Bahn."""
+    ding(id, name, art, auch, jahr=jahr, schiff=schiff, ziel=ziel, horizons=horizons,
+         stationen=[[(date.fromisoformat(t) - date(1970, 1, 1)).days, n] for t, n in stationen] or None)
+    dabei(id)
+
+gruppe('mission-erdbahn', 'Um die Erde')
+mission('sputnik', 'Sputnik 1', 1957, 'sputnik', 'erde', ['Satellit'])
+mission('wostok-1', 'Wostok 1', 1961, 'wostok', 'erde', ['Gagarin', 'Vostok'])
+mission('iss', 'Raumstation ISS', 1998, 'iss', 'erde', ['ISS', 'International Space Station'])
+dabei('hubble', 'james-webb')
+mission('kepler-teleskop', 'Teleskop Kepler', 2009, 'kepler', 'erde', ['Kepler'], [('2009-03-07', 'Start'), ('2018-10-30', 'Ende')], -227)
+
+gruppe('mission-mond', 'Zum Mond')
+dabei('luna-9')
+mission('apollo-8', 'Apollo 8', 1968, 'apollo', 'mond', ['Erdaufgang'])
+dabei('apollo-11', 'apollo-12', 'lunochod-1')
+mission('apollo-13', 'Apollo 13', 1970, 'apollo', 'mond', ['Houston'])
+dabei('apollo-14', 'apollo-15', 'apollo-16', 'apollo-17', 'change-4', 'chandrayaan-3', 'change-6')
+mission('artemis-programm', 'Artemis-Programm', 2022, 'sls', 'mond', ['Artemis'])
+mission('artemis-1', 'Artemis I', 2022, 'orion', 'mond', ['Orion'], art='flug')
+mission('artemis-2', 'Artemis II', 2026, 'orion', 'mond', ['Orion'], art='flug')
+
+gruppe('mission-sonne', 'Zu Sonne, Merkur und Venus')
+mission('mariner-2', 'Mariner 2', 1962, 'mariner', 'venus')
+mission('venera-7', 'Venera 7', 1970, 'venera', 'venus', ['Wenera'])
+mission('mariner-10', 'Mariner 10', 1973, 'mariner', 'merkur')
+mission('magellan', 'Magellan', 1989, 'magellan', 'venus')
+mission('messenger', 'MESSENGER', 2004, 'messenger', 'merkur', stationen=[('2004-08-03', 'Start'), ('2005-08-02', 'Schwung an der Erde'), ('2006-10-24', 'An der Venus'), ('2008-01-14', 'Erster Blick auf Merkur'), ('2011-03-18', 'In der Merkurbahn'), ('2015-04-30', 'Absturz auf Merkur')], horizons=-236)
+mission('parker-solar-probe', 'Parker Solar Probe', 2018, 'parker', 'sonne', stationen=[('2018-08-12', 'Start'), ('2018-11-06', 'Erstmals nah an der Sonne'), ('2021-04-28', 'In der Sonnenkorona'), ('2024-12-24', 'So nah wie nie')], horizons=-96)
+mission('bepicolombo', 'BepiColombo', 2018, 'bepi', 'merkur', stationen=[('2018-10-20', 'Start'), ('2020-04-10', 'Schwung an der Erde'), ('2020-10-15', 'An der Venus'), ('2021-10-01', 'Erster Vorbeiflug am Merkur'), ('2026-11-21', 'In der Merkurbahn')], horizons=-121)
+
+gruppe('mission-mars', 'Zum Mars')
+mission('mariner-4', 'Mariner 4', 1964, 'mariner', 'mars')
+dabei('viking-1', 'viking-2', 'pathfinder')
+mission('mars-express', 'Mars Express', 2003, 'solar', 'mars', stationen=[('2003-06-02', 'Start'), ('2003-12-25', 'In der Marsbahn')], horizons=-41)
+dabei('spirit', 'opportunity', 'phoenix', 'curiosity')
+mission('mangalyaan', 'Mangalyaan', 2013, 'solar', 'mars', ['Mars Orbiter Mission'], [('2013-11-05', 'Start'), ('2014-09-24', 'In der Marsbahn')], -3)
+dabei('insight', 'perseverance', 'zhurong')
+
+gruppe('mission-riesen', 'Zu Jupiter und Saturn')
+mission('galileo-sonde', 'Galileo', 1989, 'galileo', 'jupiter', stationen=[('1989-10-18', 'Start'), ('1990-02-10', 'Schwung an der Venus'), ('1990-12-08', 'Schwung an der Erde'), ('1992-12-08', 'Noch einmal an der Erde'), ('1995-12-07', 'Ankunft am Jupiter'), ('2003-09-21', 'Ende im Jupiter')], horizons=-77)
+mission('cassini', 'Cassini', 1997, 'cassini', 'saturn', ['Huygens', 'Titan'], [('1997-10-15', 'Start'), ('1998-04-26', 'Schwung an der Venus'), ('1999-08-18', 'Schwung an der Erde'), ('2000-12-30', 'Am Jupiter vorbei'), ('2004-07-01', 'Ankunft am Saturn'), ('2005-01-14', 'Landung auf Titan'), ('2017-09-15', 'Ende im Saturn')], -82)
+mission('juno', 'Juno', 2011, 'juno', 'jupiter', stationen=[('2011-08-05', 'Start'), ('2013-10-09', 'Schwung an der Erde'), ('2016-07-05', 'In der Jupiterbahn')], horizons=-61)
+mission('juice', 'JUICE', 2023, 'juice', 'jupiter', ['Ganymed'], [('2023-04-14', 'Start'), ('2024-08-20', 'An Mond und Erde'), ('2025-08-31', 'Schwung an der Venus'), ('2031-07-01', 'Ankunft (geplant)')], -28)
+mission('europa-clipper', 'Europa Clipper', 2024, 'clipper', 'jupiter', stationen=[('2024-10-14', 'Start'), ('2025-03-01', 'Schwung am Mars'), ('2026-12-03', 'Schwung an der Erde'), ('2030-04-11', 'Ankunft (geplant)')], horizons=-159)
+
+gruppe('mission-fern', 'Aus dem Sonnensystem hinaus')
+mission('pioneer-10', 'Pioneer 10', 1972, 'pioneer', stationen=[('1972-03-03', 'Start'), ('1973-12-04', 'Am Jupiter'), ('1983-06-13', 'Jenseits von Neptun'), ('2003-01-23', 'Letztes Signal')], horizons=-23)
+mission('pioneer-11', 'Pioneer 11', 1973, 'pioneer', stationen=[('1973-04-06', 'Start'), ('1974-12-03', 'Am Jupiter'), ('1979-09-01', 'Am Saturn'), ('1995-11-24', 'Kontakt beendet')], horizons=-24)
+mission('voyager-1', 'Voyager 1', 1977, 'voyager', stationen=[('1977-09-05', 'Start'), ('1979-03-05', 'Am Jupiter'), ('1980-11-12', 'Am Saturn'), ('1990-02-14', 'Blick zurück zur Erde'), ('2012-08-25', 'Zwischen den Sternen')], horizons=-31)
+mission('voyager-2', 'Voyager 2', 1977, 'voyager', stationen=[('1977-08-20', 'Start'), ('1979-07-09', 'Am Jupiter'), ('1981-08-26', 'Am Saturn'), ('1986-01-24', 'Am Uranus'), ('1989-08-25', 'Am Neptun'), ('2018-11-05', 'Zwischen den Sternen')], horizons=-32)
+mission('new-horizons', 'New Horizons', 2006, 'newhorizons', auch=['Pluto'], stationen=[('2006-01-19', 'Start'), ('2007-02-28', 'Schwung am Jupiter'), ('2015-07-14', 'Am Pluto'), ('2019-01-01', 'Bei Arrokoth')], horizons=-98)
+
+gruppe('mission-klein', 'Zu Asteroiden und Kometen')
+mission('giotto', 'Giotto', 1985, 'giotto', auch=['Halley'])
+mission('near-shoemaker', 'NEAR Shoemaker', 1996, 'near', auch=['Eros'], stationen=[('1996-02-17', 'Start'), ('1997-06-27', 'Am Asteroiden Mathilde'), ('2000-02-14', 'Bei Eros'), ('2001-02-12', 'Landung auf Eros')], horizons=-93)
+mission('rosetta', 'Rosetta', 2004, 'rosetta', auch=['Philae'], stationen=[('2004-03-02', 'Start'), ('2005-03-04', 'Schwung an der Erde'), ('2007-02-25', 'Schwung am Mars'), ('2014-08-06', 'Beim Kometen'), ('2014-11-12', 'Philae landet'), ('2016-09-30', 'Aufsetzen und Ende')], horizons=-226)
+mission('dawn', 'Dawn', 2007, 'dawn', auch=['Vesta', 'Ceres'], stationen=[('2007-09-27', 'Start'), ('2009-02-17', 'Schwung am Mars'), ('2011-07-16', 'Bei Vesta'), ('2015-03-06', 'Bei Ceres'), ('2018-11-01', 'Ende')], horizons=-203)
+mission('hayabusa2', 'Hayabusa2', 2014, 'hayabusa', auch=['Ryugu'], stationen=[('2014-12-03', 'Start'), ('2015-12-03', 'Schwung an der Erde'), ('2018-06-27', 'Bei Ryugu'), ('2019-02-22', 'Probe genommen'), ('2020-12-06', 'Proben zur Erde'), ('2026-07-05', 'An Torifune vorbei')], horizons=-37)
+mission('osiris-rex', 'OSIRIS-REx', 2016, 'osiris', auch=['Bennu'], stationen=[('2016-09-08', 'Start'), ('2017-09-22', 'Schwung an der Erde'), ('2018-12-03', 'Bei Bennu'), ('2020-10-20', 'Probe genommen'), ('2023-09-24', 'Proben zur Erde')], horizons=-64)
+mission('lucy', 'Lucy', 2021, 'lucy', 'jupiter', ['Trojaner'], [('2021-10-16', 'Start'), ('2022-10-16', 'Schwung an der Erde'), ('2023-11-01', 'An Dinkinesh vorbei'), ('2025-04-20', 'An Donaldjohanson vorbei'), ('2027-08-12', 'Erster Trojaner (geplant)')], -49)
+mission('dart', 'DART', 2021, 'dart', auch=['Dimorphos'], stationen=[('2021-11-24', 'Start'), ('2022-09-26', 'Einschlag')], horizons=-135)
+mission('psyche-sonde', 'Psyche', 2023, 'psyche', stationen=[('2023-10-13', 'Start'), ('2026-05-15', 'Schwung am Mars'), ('2029-08-01', 'Ankunft (geplant)')], horizons=-255)
+
+# ---------- Teleskope, die schon einen Platz im Buch haben ----------
+def teleskop(id, name, jahr, schiff, auch): ding(id, name, 'mission', auch, jahr=jahr, schiff=schiff, ziel='erde')
+teleskop('hubble', 'Teleskop Hubble', 1990, 'hubble', ['Hubble'])
+teleskop('james-webb', 'Teleskop James Webb', 2021, 'webb', ['James Webb', 'JWST'])
+
+# ---------- Orte ----------
+ding('apollo-11', 'Apollo 11', 'flug', ['Mondlandung', 'Apollo', 'Adler', 'Eagle', 'Columbia'], breite=0.674, laenge=23.473, jahr=1969, schiff='apollo', ziel='mond')
+def ort(id, name, art, breite, laenge, jahr=None, auch=(), schiff=None, **mehr):
+    ding(id, name, art, auch, breite=breite, laenge=laenge, jahr=jahr, schiff=schiff, **mehr)
+ort('luna-9', 'Luna 9', 'landung', 7.08, -64.37, 1966, schiff='luna9')
+ort('apollo-12', 'Apollo 12', 'landung', -3.012, -23.422, 1969, schiff='lm')
+ort('lunochod-1', 'Lunochod 1', 'landung', 38.24, -35.0, 1970, ['Luna 17'], 'lunochod')
+for id, name, b, l, j in [('apollo-14', 'Apollo 14', -3.645, -17.471, 1971), ('apollo-15', 'Apollo 15', 26.132, 3.634, 1971), ('apollo-16', 'Apollo 16', -8.973, 15.500, 1972), ('apollo-17', 'Apollo 17', 20.191, 30.772, 1972)]:
+    ort(id, name, 'landung', b, l, j, schiff='lm')
+ort('change-4', 'Chang’e 4', 'landung', -45.44, 177.60, 2019, ['Mondrückseite'], 'lander')
+ort('chandrayaan-3', 'Chandrayaan-3', 'landung', -69.37, 32.32, 2023, schiff='lander')
+ort('change-6', 'Chang’e 6', 'landung', -41.64, -153.99, 2024, schiff='lander')
+ort('tycho', 'Tycho', 'krater', -43.31, -11.36)
+ort('kopernikus', 'Krater Kopernikus', 'krater', 9.62, -20.08, auch=['Copernicus'])
+ort('meer-der-ruhe', 'Meer der Ruhe', 'krater', 8.5, 31.4, auch=['Mare Tranquillitatis'])
 # Orte auf dem Mars: `auf` nennt den Himmelskörper (ohne Angabe: Mond). Länge nach Osten.
-# Ohne Text: Was es zu erzählen gibt, steht in der Bibliothek (colab-knowledge-graph, Buch astronomy, gleiche Kennung).
-def mars(id, name, art, breite, laenge, jahr=None, auch=()):
-    ort(id, name, art, breite, laenge, '', jahr, auch)
-    D[-1]['auf'] = 'mars'
-mars('viking-1', 'Viking 1', 'landung', 22.27, -47.95, 1976)
-mars('viking-2', 'Viking 2', 'landung', 47.97, 134.26, 1976)
-mars('pathfinder', 'Pathfinder', 'landung', 19.13, -33.22, 1997, ['Sojourner'])
-mars('spirit', 'Spirit', 'landung', -14.57, 175.47, 2004)
-mars('opportunity', 'Opportunity', 'landung', -1.95, -5.53, 2004)
-mars('phoenix', 'Phoenix', 'landung', 68.22, -125.75, 2008)
-mars('curiosity', 'Curiosity', 'landung', -4.59, 137.44, 2012, ['Marsrover', 'Gale'])
-mars('insight', 'InSight', 'landung', 4.50, 135.62, 2018)
-mars('perseverance', 'Perseverance', 'landung', 18.44, 77.45, 2021, ['Ingenuity', 'Jezero'])
-mars('zhurong', 'Zhurong', 'landung', 25.07, 109.93, 2021, ['Tianwen-1'])
+def mars(id, name, art, breite, laenge, jahr=None, auch=(), schiff=None, **mehr):
+    ort(id, name, art, breite, laenge, jahr, auch, schiff, auf='mars', **mehr)
+mars('viking-1', 'Viking 1', 'landung', 22.27, -47.95, 1976, schiff='viking')
+mars('viking-2', 'Viking 2', 'landung', 47.97, 134.26, 1976, schiff='viking')
+mars('pathfinder', 'Pathfinder', 'landung', 19.13, -33.22, 1997, ['Sojourner'], 'rover')
+mars('spirit', 'Spirit', 'landung', -14.57, 175.47, 2004, schiff='rover')
+mars('opportunity', 'Opportunity', 'landung', -1.95, -5.53, 2004, schiff='rover')
+mars('phoenix', 'Phoenix', 'landung', 68.22, -125.75, 2008, schiff='phoenix')
+mars('curiosity', 'Curiosity', 'landung', -4.59, 137.44, 2012, ['Marsrover', 'Gale'], 'curiosity', horizons=-76,
+     stationen=[[15304, 'Start'], [15558, 'Landung auf dem Mars']])
+mars('insight', 'InSight', 'landung', 4.50, 135.62, 2018, schiff='phoenix')
+mars('perseverance', 'Perseverance', 'landung', 18.44, 77.45, 2021, ['Ingenuity', 'Jezero'], 'curiosity')
+mars('zhurong', 'Zhurong', 'landung', 25.07, 109.93, 2021, ['Tianwen-1'], 'rover')
 mars('olympus-mons', 'Olympus Mons', 'gegend', 18.65, -133.8)
 mars('valles-marineris', 'Valles Marineris', 'gegend', -13.9, -59.2, auch=['Mariner-Täler'])
 mars('hellas', 'Hellas-Becken', 'gegend', -42.4, 70.5, auch=['Hellas Planitia'])
-assert len({d['id'] for d in D}) == len(D)
-json.dump(dict(paket='himmel', name='Himmel', dinge=D), open('../daten/himmel.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+ids = {d['id'] for d in D}
+assert len(ids) == len(D)
+assert all(i in ids for g in GRUPPEN for i in g[2]), [i for g in GRUPPEN for i in g[2] if i not in ids]
+json.dump(dict(paket='himmel', name='Himmel', gruppen=GRUPPEN, dinge=D), open('../daten/himmel.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(D), 'Dinge')

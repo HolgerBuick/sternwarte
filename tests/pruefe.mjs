@@ -14,7 +14,7 @@ const tippe = async (p, id) => { const q = await p.evaluate(id => sternwarte.sze
 pruefe('Daten: Kennungen, Texte; Orte haben Breite und Länge', async () => {
   const d = lies('daten/himmel.json').dinge;
   assert.equal(new Set(d.map(x => x.id)).size, d.length);
-  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && (x.text || x.auf === 'mars') && x.art, x.id); if (['landung', 'krater', 'gegend', 'flug'].includes(x.art)) assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
+  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && x.art, x.id); assert(!x.text && !x.werte, 'Erzählt wird in der Library: ' + x.id); if (['landung', 'krater', 'gegend'].includes(x.art) || x.id === 'apollo-11') assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
 });
 pruefe('Planeten stehen, wo sie laut NASA (Horizons) stehen: höchstens 1 Grad daneben', async () => {
   for (const [n, jd, ...soll] of lies('tests/horizons.json')) {
@@ -31,6 +31,21 @@ pruefe('Apollo 11: Die Bahn passt zum Missionsbericht und läuft nie durch Erde 
   for (let t = st['zum-mond']; t <= d.ende; t += 300) { assert(erdab(t) > 6370, 'Erde ' + t / 3600); assert(mondab(t) > 1737, 'Mond ' + t / 3600); }
   assert(Math.abs(erdab(d.ende) - 6378) < 20); assert(erdab(st.eintritt) < 6378 + 160);
   assert(d.stationen.every((s, i) => !i || s.t > d.stationen[i - 1].t));
+});
+pruefe('Missionen: Modelle, Ziele, Bahnen und Flüge passen zusammen', async () => {
+  const d = lies('daten/himmel.json'), ids = new Set(d.dinge.map(x => x.id)), bahnen = lies('daten/bahnen.json');
+  const modelle = readFileSync(new URL('js/schiffe.js', WURZEL), 'utf8').split('const BAU = {')[1].split('};')[0].split(',').map(x => x.split(':')[0].trim());
+  for (const x of d.dinge) { if (x.schiff) assert(modelle.includes(x.schiff), x.id + ' ' + x.schiff); if (x.ziel) assert(ids.has(x.ziel), x.id); if (x.art === 'mission') assert(x.schiff && x.jahr, x.id); if (x.horizons) assert(bahnen[x.id]?.length > 10 && x.stationen?.length > 1, x.id); }
+  for (const [g, name, liste] of d.gruppen) { assert(g && name && liste.length); for (const id of liste) assert(ids.has(id), id); }
+  for (const x of d.dinge.filter(x => x.art === 'mission')) assert(d.gruppen.some(g => g[2].includes(x.id)), 'nicht in der Liste: ' + x.id);
+  for (const [id, b] of Object.entries(bahnen)) { assert(b.every((p, i) => p.length === 4 && p.every(Number.isFinite) && (!i || p[0] > b[i - 1][0])), id); assert(Math.abs(Math.hypot(...b[0].slice(1)) - 1) < .03, id + ' beginnt an der Erde'); }
+  assert(Math.hypot(...bahnen['voyager-1'].at(-1).slice(1)) > 150, 'Voyager 1 ist weit draußen');
+  for (const f of ['artemis1', 'artemis2']) {
+    const a = lies(`daten/${f}.json`), ort = (l, t) => { let i = Math.max(1, l.findIndex(p => p[0] >= t)); const x = l[i - 1], y = l[i], s = (t - x[0]) / (y[0] - x[0]); return [1, 2, 3].map(k => x[k] + (y[k] - x[k]) * s); };
+    assert(a.schiff.every((p, i) => !i || p[0] >= a.schiff[i - 1][0]), f); assert(a.stationen.every((s, i) => !i || s.t > a.stationen[i - 1].t), f);
+    for (let t = 3600; t < a.ende - 900; t += 600) { const p = ort(a.schiff, t); assert(Math.hypot(...p) > 6370, f + ' Erde ' + t / 3600); assert(Math.hypot(...p.map((x, i) => x - ort(a.mond, t)[i])) > 1737, f + ' Mond ' + t / 3600); }
+    assert(Math.hypot(...ort(a.schiff, a.mitte).map((x, i) => x - ort(a.mond, a.mitte)[i])) < 12000, f + ' Vorbeiflug am Mond');
+  }
 });
 pruefe('Speicherliste in sw.js nennt nur vorhandene Dateien, und alle Skripte, Daten und Bilder', async () => {
   const liste = [...readFileSync(new URL('sw.js', WURZEL), 'utf8').split('DATEIEN = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
@@ -66,16 +81,37 @@ pruefe('Mars: Knopf zeigt die Kugel mit ihren Orten; ein Ort vom Mond wechselt z
   await p.evaluate(() => location.hash = '#himmel/apollo-12'); await steht(p, 'apollo-12', 'globus'); await p.waitForTimeout(800);
   assert(await p.evaluate(() => sternwarte.szene.punkt('apollo-12'))); assert.equal(await p.evaluate(() => sternwarte.szene.punkt('olympus-mons')), null);
 });
-pruefe('Library: Jedes Ding steht mit derselben Kennung im Astronomie-Buch; der Knopf führt dorthin', async p => {
-  const buch = new Set(lies('../colab-knowledge-graph/buecher/astronomy.json').nodes.map(n => n.id));
-  assert.deepEqual(lies('daten/himmel.json').dinge.filter(d => !buch.has(d.id)).map(d => d.id), []);
-  await p.goto(ADR + '#himmel/viking-1'); await da(p); await titel(p, 'Viking 1'); await p.getByText('Landung auf dem Mars').waitFor();
-  assert.equal(await p.getByRole('link', { name:'In der Library lesen' }).getAttribute('href'), '/colab-knowledge-graph/bibliothek/de.html#id=astronomy/viking-1');
+pruefe('Library: Jedes Ding steht mit derselben Kennung im Astronomie-Buch, mit Text; kein eigener Knopf dorthin', async p => {
+  const buch = new Map(lies('../colab-knowledge-graph/buecher/de/astronomy.json').nodes.map(n => [n.id, n]));
+  assert.deepEqual(lies('daten/himmel.json').dinge.filter(d => !(buch.get(d.id)?.function.length > 40)).map(d => d.id), []);
+  await p.goto(ADR + '#himmel/viking-1'); await da(p); await titel(p, 'Viking 1'); await p.getByText('Landung auf dem Mars').first().waitFor();
+  assert.equal(await p.getByText('In der Library lesen').count(), 0);
 });
-pruefe('Im Rahmen: „In der Library lesen“ bittet die Konsole darum', async p => {
-  await p.goto('http://localhost:8822/rahmen?h=700'); await p.waitForFunction(() => gehoert.some(m => m.method === 'bereit'), null, { timeout:60000 });
-  await p.frames()[1].evaluate(() => location.hash = '#himmel/curiosity'); await p.frameLocator('#f').getByRole('button', { name:'In der Library lesen' }).click();
-  await p.waitForFunction(() => gehoert.some(m => m.method === 'voraus' && m.params.id === 'astronomy/curiosity'));
+pruefe('Missionen: Liste öffnen, Sonde wählen, Reise abspielen, Raumfahrzeug ansehen und zurück', async p => {
+  await p.goto(ADR); await da(p); await p.getByRole('button', { name:'Missionen' }).click(); await p.locator('#missionen [data-id=voyager-1]').click();
+  await steht(p, 'voyager-1', 'reise'); await titel(p, 'Start'); await p.locator('#danach').click(); await titel(p, 'Am Jupiter'); assert.match(await p.locator('#uhr').textContent(), /5\. März 1979/);
+  const vor = await p.evaluate(() => sternwarte.reiseT); await p.locator('#los').click(); await p.waitForFunction(v => sternwarte.reiseT > v + 100, vor, { timeout:20000 }); await p.locator('#los').click();
+  await p.getByRole('button', { name:'Raumfahrzeug ansehen' }).click(); await steht(p, 'voyager-1', 'schiff'); assert(!await p.locator('#zeit').isVisible());
+  await p.getByRole('button', { name:'Reise ansehen' }).click(); await steht(p, 'voyager-1', 'reise');
+  await p.getByRole('button', { name:'Missionen' }).click(); await p.locator('#missionen [data-id=hubble]').click(); await steht(p, 'hubble', 'schiff');
+  await p.getByRole('button', { name:'Ziel ansehen' }).click(); await steht(p, 'erde', 'globus');
+});
+pruefe('Missionen: Jede Reise und jedes Fahrzeug lässt sich zeigen', async p => {
+  await p.goto(ADR); await da(p);
+  for (const d of lies('daten/himmel.json').dinge.filter(d => d.schiff)) {
+    await p.evaluate(id => location.hash = '#himmel/' + id, d.id); await p.waitForFunction(id => sternwarte.wahl === id, d.id, { timeout:20000 });
+    const k = p.getByRole('button', { name:'Raumfahrzeug ansehen' }); if (await k.count()) await k.click();
+    await p.waitForFunction(id => sternwarte.modus === 'schiff' && sternwarte.koerper === id, d.id, { timeout:20000 });
+  }
+});
+pruefe('Artemis II: Flug mit Stationen bis zur Wasserung', async p => {
+  await p.goto(ADR + '#himmel/artemis-2'); await da(p); await steht(p, 'artemis-2', 'flug'); await titel(p, 'Start');
+  for (const t of ['Kurs auf den Mond', 'Unterwegs', 'Hinter dem Mond', 'Heimflug', 'Eintritt in die Luft', 'Wasserung']) { await p.locator('#danach').click(); await titel(p, t); }
+  for (const b of ['erde', 'mond', 'schiff', 'alles']) await p.locator(`[data-blick=${b}]`).click();
+});
+pruefe('Apollo 11: In der Fähre zählt die Fähre, am Boden steht „Auf dem Mond“', async p => {
+  await p.goto(ADR + '#himmel/apollo-11'); await da(p); await titel(p, 'Start');
+  await p.locator('#regler').fill(String(103 * 3600)); await titel(p, 'Landung'); await p.getByText('Auf dem Mond', { exact:true }).waitFor();
 });
 pruefe('Flug: Stationen vor und zurück, Regler, Blicke, Abspielen', async p => {
   await p.goto(ADR + '#himmel/apollo-11'); await da(p); await titel(p, 'Start');

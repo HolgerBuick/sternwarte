@@ -28,7 +28,6 @@ dt { color:var(--leise); } dd { margin:0; }
 .leise { color:var(--leise); font-size:13px; font-weight:400; }
 .reihe { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 #karte .reihe button { min-height:38px; padding:5px 12px; font-size:14px; }
-#karte .reihe a { display:inline-flex; align-items:center; box-sizing:border-box; min-height:38px; padding:5px 12px; font-size:14px; border:1px solid var(--rand); border-radius:10px; color:inherit; text-decoration:none; }
 #zeit { background:var(--feld); border:1px solid var(--rand); border-radius:12px; padding:6px 8px; display:flex; flex-direction:column; gap:2px; text-align:center; }
 #regler { width:100%; height:28px; margin:0; accent-color:var(--akzent); }
 #uhr { font-size:13px; color:var(--leise); font-variant-numeric:tabular-nums; }
@@ -42,6 +41,10 @@ dt { color:var(--leise); } dd { margin:0; }
 #laden { position:fixed; inset:45% 0 auto; text-align:center; color:#9fabc4; margin:0; }
 dialog { width:min(520px, 100% - 16px); height:min(640px, 100% - 16px); max-width:none; max-height:none; padding:0 14px 14px; border:1px solid var(--rand); border-radius:12px; background:var(--blatt); color:var(--text); overflow:auto; overscroll-behavior:contain; }
 dialog::backdrop { background:#000a; }
+#liste h3 { margin:14px 0 4px; font-size:14px; color:var(--leise); font-weight:600; }
+#liste .reihe { margin-top:0; }
+#liste button { min-height:40px; padding:5px 12px; font-size:14px; }
+#liste button[aria-current=true] { border-color:var(--akzent); box-shadow:inset 0 0 0 1px var(--akzent); }
 #menue { height:max-content; max-height:calc(100% - 16px); }
 #menue a { color:var(--akzent); }
 .kopf { position:sticky; top:0; display:flex; align-items:center; gap:8px; padding:12px 0 8px; background:var(--blatt); }
