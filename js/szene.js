@@ -120,6 +120,37 @@ export class Szene {
   /** Dreht zu einem Ort auf der Kugel (nur, wenn die Wahl von außen kommt) */
   zuOrt(o) { this.blick(new THREE.Vector3(), this.kamera.position.length() / this.enge(), aufKugel(o.breite, o.laenge, 1)); }
   markiere(id) { for (const z of this.ziele) z.e.classList.toggle('gewaehlt', z.id === id); this.male(); }
+  // ---------- ISS über der Erde ----------
+  live() {
+    this.neu('live');
+    const erde = kugel(1, new THREE.MeshStandardMaterial({ map:bild('erde.jpg'), roughness:1 }), 64); erde.add(lufthuelle(1));
+    const sonne = new THREE.DirectionalLight(0xffffff, 2.2); this.welt.add(erde, sonne, new THREE.AmbientLight(0xffffff, .55));
+    this.vorne.environment = this.umgebung(); this.vorne.environmentIntensity = .6; this.vorne.add(new THREE.HemisphereLight(0xffffff, 0x55607a, 2));
+    const anker = new THREE.Object3D(), spur = linie(Array.from({ length:96 }, () => new THREE.Vector3()), 0x4fd1c5, .8), hier = kugel(.009, new THREE.MeshBasicMaterial({ color:0xffc93c }), 8);
+    this.welt.add(anker, spur, hier); this.hindernisse = [{ o:erde, r:1 }];
+    const modell = this.modell(anker, 'iss', 60); modell.aus = true;
+    this.schild('iss', anker, 0, 'ISS'); this.ziele.at(-1).e.classList.add('schiff'); this.ziele.at(-1).aus = true;
+    const ort = new THREE.Object3D(); hier.add(ort); this.schild('ort', ort, 0, ''); const standort = this.ziele.at(-1); standort.vorn = true;
+    this.livesicht = { anker, spur, hier, sonne, modell, schild:this.ziele.at(-2), standort };
+    this.blick(new THREE.Vector3(), 3.4, new THREE.Vector3(1, .6, -.2));
+    this.griff.minDistance = 1.5; this.griff.maxDistance = 10;
+  }
+  /** p: Ort der Station oder null; hin: die Kamera dorthin drehen */
+  issOrt(p, bahn, sonne, standort, hin) {
+    const L = this.livesicht;
+    L.sonne.position.copy(aufKugel(sonne.breite, sonne.laenge, 5));
+    L.hier.position.copy(aufKugel(standort.breite, standort.laenge, 1.005)); L.standort.e.textContent = standort.name;
+    L.modell.aus = L.schild.aus = !p; L.spur.visible = !!p;
+    if (p) {
+      L.anker.position.copy(aufKugel(p.breite, p.laenge, 1 + p.hoehe / 6371));
+      L.modell.oben.copy(L.anker.position).normalize();
+      const ecken = L.spur.geometry.attributes.position;
+      bahn.forEach((q, i) => q && ecken.setXYZ(i, ...aufKugel(q.breite, q.laenge, 1 + q.hoehe / 6371).toArray()));
+      ecken.needsUpdate = true; L.spur.geometry.computeBoundingSphere();
+      if (hin) this.blick(new THREE.Vector3(), 3.4, L.anker.position);
+    }
+    this.male();
+  }
   // ---------- Reise einer Sonde durchs Sonnensystem ----------
   reise(id, name, art, bahn, tag) {
     this.system(tag * 86400000); this.art = 'reise';

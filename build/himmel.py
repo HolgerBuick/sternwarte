@@ -124,6 +124,20 @@ mars('zhurong', 'Zhurong', 'landung', 25.07, 109.93, 2021, ['Tianwen-1'], 'rover
 mars('olympus-mons', 'Olympus Mons', 'gegend', 18.65, -133.8)
 mars('valles-marineris', 'Valles Marineris', 'gegend', -13.9, -59.2, auch=['Mariner-Täler'])
 mars('hellas', 'Hellas-Becken', 'gegend', -42.4, 70.5, auch=['Hellas Planitia'])
+# ---------- Der Himmel über dir ----------
+# Kennungen wie im Astronomie-Buch; `sternbild` ist die Übersicht
+ding('sternbild', 'Sternenhimmel', 'himmel', ['Sterne', 'Sternbild', 'Sternbilder', 'Sternkarte', 'Himmel', 'heute Abend'])
+ding('grosser-baer', 'Großer Bär', 'sternbild', ['Großer Wagen', 'Ursa Major'])
+ding('orion', 'Orion', 'sternbild', ['Himmelsjäger'])
+ding('kassiopeia', 'Kassiopeia', 'sternbild', ['Himmels-W', 'Cassiopeia'])
+ding('polarstern', 'Polarstern', 'fixstern', ['Polaris', 'Nordstern'])
+ding('sirius', 'Sirius', 'fixstern', ['Hundsstern'])
+ding('beteigeuze', 'Beteigeuze', 'fixstern', ['Betelgeuse'])
+ding('andromeda', 'Andromedagalaxie', 'nebel', ['Andromedanebel', 'M31'])
+ding('orionnebel', 'Orionnebel', 'nebel', ['M42'])
+ding('mondphasen', 'Mondphasen', 'ereignis', ['Vollmond', 'Neumond', 'Mondkalender'])
+ding('sonnenfinsternis', 'Sonnenfinsternisse', 'ereignis', ['Sonnenfinsternis', 'Eklipse'])
+ding('mondfinsternis', 'Mondfinsternisse', 'ereignis', ['Mondfinsternis', 'Blutmond'])
 ids = {d['id'] for d in D}
 assert len(ids) == len(D)
 assert all(i in ids for g in GRUPPEN for i in g[2]), [i for g in GRUPPEN for i in g[2] if i not in ids]

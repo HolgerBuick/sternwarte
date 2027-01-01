@@ -1,6 +1,8 @@
 // Prüft die Seite im Handyformat: node tests/pruefe.mjs [Suchwort]. Bilder: BILDER=ordner node tests/pruefe.mjs
 import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; import { readFileSync, existsSync } from 'node:fs'; import { starte } from './server.mjs';
 import { planet, julian } from '../js/bahnen.js';
+import * as R from '../js/rechnen.js';
+import { blickAus } from '../js/himmel.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const WURZEL = new URL('..', import.meta.url), ADR = 'http://localhost:8822/sternwarte/', server = await starte(8822);
 const browser = await chromium.launch({ args:['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] }), pruefungen = [];
@@ -47,11 +49,67 @@ pruefe('Missionen: Modelle, Ziele, Bahnen und Flüge passen zusammen', async () 
     assert(Math.hypot(...ort(a.schiff, a.mitte).map((x, i) => x - ort(a.mond, a.mitte)[i])) < 12000, f + ' Vorbeiflug am Mond');
   }
 });
+pruefe('Mond: Ort und Entfernung wie bei der NASA (Horizons), auf 0,05 Grad und 100 km', async () => {
+  // Horizons: Rektaszension und Deklination zum Äquator des Tages, Entfernung in AE
+  for (const [t, ra, dek, ae] of [['2024-07-09T00:00Z', 146.58989, 17.34220, .00266298502], ['2026-01-01T00:00Z', 63.92031, 26.40370, .00241343753], ['2026-07-28T18:00Z', 298.67515, -23.79271, .00268545226],
+    ['2027-07-14T06:00Z', 239.70592, -25.52271, .00265462767], ['2028-08-17T00:00Z', 98.28075, 24.60820, .00249037908]]) {
+    const ms = Date.parse(t), RAD = Math.PI / 180, h = R.horizont(ms, { breite:0, laenge:0 });
+    const H = (280.46061837 + 360.98564736629 * (julian(ms) - 2451545) - ra) * RAD, soll = [-Math.cos(dek * RAD) * Math.sin(H), Math.sin(dek * RAD), Math.cos(dek * RAD) * Math.cos(H)];
+    assert(R.winkel(h(R.mond(ms)), soll) / RAD < .05, t); assert(Math.abs(Math.hypot(...R.mond(ms)) - ae * 149597870.7) < 100, t);
+  }
+});
+pruefe('Finsternisse und Mondphasen: die bekannten Termine', async () => {
+  const f = R.finsternisse(Date.parse('2026-01-01'), { breite:50, laenge:10 }, 14).map(f => `${new Date(f.ms).toISOString().slice(0, 10)} ${f.art} ${f.typ}`);
+  for (const soll of ['2026-02-17 sonne ringförmig', '2026-03-03 mond total', '2026-08-12 sonne total', '2026-08-28 mond partiell', '2027-02-06 sonne ringförmig', '2027-08-02 sonne total', '2028-01-26 sonne ringförmig', '2028-07-22 sonne total', '2028-12-31 mond total']) assert(f.includes(soll), soll);
+  assert.deepEqual(R.naechstePhasen(Date.parse('2027-01-01'), 2).map(p => [new Date(p.ms).toISOString().slice(0, 10), p.nr]), [['2027-01-07', 0], ['2027-01-15', 1]]);
+});
+pruefe('Kompass: Die Rückseite des Handys bestimmt den Blick', async () => {
+  const nah = (a, b) => a.forEach((x, i) => assert(Math.abs(x - b[i]) < 1e-9, `${a} statt ${b}`));
+  // flach auf dem Tisch: man sieht nach unten; aufrecht nach Norden; gedreht nach Osten
+  nah(blickAus(0, 0, 0).f, [0, 0, -1]); const auf = blickAus(0, 90, 0); nah(auf.f, [0, 1, 0]); nah(auf.o, [0, 0, 1]); nah(auf.r, [1, 0, 0]); nah(blickAus(270, 90, 0).f, [1, 0, 0]);
+});
 pruefe('Speicherliste in sw.js nennt nur vorhandene Dateien, und alle Skripte, Daten und Bilder', async () => {
   const liste = [...readFileSync(new URL('sw.js', WURZEL), 'utf8').split('DATEIEN = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const f of liste) assert(f === './' || existsSync(new URL(f.startsWith('/baukasten/') ? '..' + f : f, WURZEL)), f);
   const { readdirSync } = await import('node:fs');
   for (const o of ['js', 'daten', 'bilder', 'lib']) for (const f of readdirSync(new URL(o, WURZEL))) assert(liste.includes(o + '/' + f), o + '/' + f);
+});
+const dunkel = async (p, wo = '#himmel/sternbild') => { await p.clock.setFixedTime(new Date('2027-01-01T20:00:00+01:00')); await p.goto(ADR + wo); await da(p); };
+pruefe('Himmel: heute Nacht, Planeten antippen, aus der Nähe ansehen und zurück', async p => {
+  await dunkel(p); await steht(p, 'sternbild', 'himmel'); await titel(p, 'Sternenhimmel');
+  await p.locator('.zeilen button', { hasText:'Venus' }).waitFor(); await p.locator('.zeilen button', { hasText:'Jupiter' }).click(); await steht(p, 'jupiter', 'himmel'); await titel(p, 'Jupiter');
+  await p.waitForTimeout(500); assert(await p.evaluate(() => sternwarte.himmel.punkt('jupiter')));
+  await p.getByRole('button', { name:'Aus der Nähe ansehen' }).click(); await steht(p, 'jupiter', 'globus');
+  await p.getByRole('button', { name:'Am Himmel zeigen' }).click(); await steht(p, 'jupiter', 'himmel'); assert(p.url().endsWith('#himmel/jupiter'));
+});
+pruefe('Himmel: ziehen dreht, Stern antippen, Regler und „Jetzt“, Linien aus', async p => {
+  await dunkel(p); await p.locator('#zuKarte').click(); const az = await p.evaluate(() => sternwarte.himmel.az);
+  await p.mouse.move(100, 250); await p.mouse.down(); await p.mouse.move(250, 250, { steps:5 }); await p.mouse.up(); assert(await p.evaluate(v => sternwarte.himmel.az !== v, az));
+  await p.evaluate(() => location.hash = '#himmel/sirius'); await titel(p, 'Sirius'); await p.getByText('Aufgang').waitFor(); await p.waitForTimeout(300);
+  const q = await p.evaluate(() => sternwarte.himmel.punkt('sirius')); await p.locator('#zuKarte').click(); await p.mouse.click(q.x, q.y); await titel(p, 'Sirius');
+  const r = p.locator('#regler'), vor = await p.evaluate(() => sternwarte.himmelT); await r.fill(String(vor + 3600000)); assert.equal(await p.evaluate(() => sternwarte.himmelT), vor + 3600000);
+  await p.locator('#heute').click(); assert.equal(await p.evaluate(() => sternwarte.himmelT), vor);
+  await p.locator('#linien').click(); assert.equal(await p.evaluate(() => sternwarte.himmel.linien), false);
+});
+pruefe('Himmel: Standort wählen, er bleibt gemerkt', async p => {
+  await dunkel(p); await p.locator('#wahlOrt').click(); await p.locator('#orte button', { hasText:'Kapstadt' }).click(); await p.getByText('Kapstadt · Nacht').waitFor();
+  await p.reload(); await da(p); await p.getByText('Kapstadt · Nacht').waitFor();
+});
+pruefe('Finsternisse und Mondphasen: Liste, Antippen springt dorthin', async p => {
+  await dunkel(p, '#himmel/sonnenfinsternis'); await titel(p, 'Sonnenfinsternisse'); await p.locator('.zeilen button', { hasText:'2. August 2027' }).click();
+  assert.equal(await p.evaluate(() => new Date(sternwarte.himmelT).toISOString().slice(0, 10)), '2027-08-02');
+  await p.getByRole('button', { name:'Mondfinsternisse' }).click(); await titel(p, 'Mondfinsternisse');
+  await p.evaluate(() => location.hash = '#himmel/mondphasen'); await titel(p, 'Mondphasen'); await p.locator('.zeilen button', { hasText:'Vollmond' }).first().click();
+  assert(await p.evaluate(() => sternwarte.himmel.phase.hell > .99));
+});
+pruefe('ISS: über der Erde, mit Höhe und Tempo, und am Himmel', async p => {
+  await dunkel(p, '#himmel/iss'); await p.getByRole('button', { name:'Wo ist sie gerade?' }).click(); await steht(p, 'iss', 'live'); await p.getByText(/^27\.\d{3} km\/h$/).waitFor();
+  assert.match(await p.locator('#issWerte').textContent(), /Höhe4\d\d km/);
+  await p.getByRole('button', { name:'Am Himmel zeigen' }).click(); await steht(p, 'iss', 'himmel');
+});
+pruefe('ISS ohne Netz: kein Fehler, nur ein Hinweis', async p => {
+  await p.route('https://celestrak.org/**', r => r.fulfill({ status:200, contentType:'text/plain', headers:{ 'access-control-allow-origin':'*' }, body:'No GP data found' }));
+  await dunkel(p, '#himmel/iss'); await p.getByRole('button', { name:'Wo ist sie gerade?' }).click(); await p.getByText('Ohne Netz sind keine aktuellen Bahndaten da.').waitFor();
 });
 pruefe('Start: Sonnensystem, keine Fehler, nichts ragt heraus', async p => {
   await p.goto(ADR); await da(p); await steht(p, 'sonnensystem', 'system'); await titel(p, 'Sonnensystem');
@@ -150,6 +208,8 @@ let schlecht = 0;
 for (const { name, tu } of pruefungen) {
   if (process.argv[2] && !name.includes(process.argv[2])) continue;
   const c = await browser.newContext({ viewport:{ width:390, height:760 }, hasTouch:false, serviceWorkers:'block' }), p = await c.newPage(), fehler = [];
+  // Die Bahn der ISS kommt in der Prüfung aus einer gespeicherten Antwort
+  await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL('tests/iss.json', WURZEL)) }));
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
   try { await tu(p); assert.deepEqual(fehler, []); console.log('gut    ', name); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/${pruefungen.findIndex(x => x.name === name)}.png` }); }
   catch (f) { schlecht++; console.log('FEHLER ', name, '\n', f.message, fehler.slice(0, 3)); }

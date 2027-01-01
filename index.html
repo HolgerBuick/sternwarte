@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1320">
-<meta name="description" content="Sonnensystem, Mond, Mars und die Missionen der Raumfahrt in 3D.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1+O5jPtxF4DBmYTatO8amLQ97fVn0YKQkv0HvMze2wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<meta name="description" content="Sternenhimmel, Sonnensystem, Mond, Mars und die Missionen der Raumfahrt.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1+O5jPtxF4DBmYTatO8amLQ97fVn0YKQkv0HvMze2wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://celestrak.org; object-src 'none'; base-uri 'none'">
 <title>Observatory · Sonnensystem und Raumfahrt</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="bilder/icon-192.png">
@@ -19,9 +19,12 @@
 <main id="buehne" aria-label="3D-Ansicht. Ziehen dreht, zwei Finger vergrößern."></main>
 <header>
   <span class="hb-name">Observatory</span>
-  <span class="rechts"><hb-suche platz="z. B. Saturn, Apollo, Tycho"></hb-suche><a class="bk-knopf" id="kasten" target="_blank" rel="noopener" aria-label="In der Console öffnen" title="In der Console öffnen" href="https://holgerbuick.github.io/baukasten/?apps=sternwarte"><svg viewBox="0 0 500 500" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none;fill:none"><rect width="500" height="500" rx="112" fill="#223249"/><g fill="#6f88a8"><rect x="80" y="108" width="92" height="150" rx="18"/><rect x="204" y="108" width="92" height="150" rx="18"/><rect x="328" y="108" width="92" height="150" rx="18"/></g><path d="M126 262V330Q126 376 172 376H328Q374 376 374 330V262M250 262V376M160 184H216M284 184H340" fill="none" style="stroke:#45dcf5;stroke-width:22;stroke-linecap:round"/><circle cx="250" cy="376" r="40" fill="#45dcf5"/><circle cx="250" cy="376" r="15" fill="#0c3a55"/></svg></a>
+  <span class="rechts"><hb-suche platz="z. B. Saturn, Orion, ISS"></hb-suche><a class="bk-knopf" id="kasten" target="_blank" rel="noopener" aria-label="In der Console öffnen" title="In der Console öffnen" href="https://holgerbuick.github.io/baukasten/?apps=sternwarte"><svg viewBox="0 0 500 500" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none;fill:none"><rect width="500" height="500" rx="112" fill="#223249"/><g fill="#6f88a8"><rect x="80" y="108" width="92" height="150" rx="18"/><rect x="204" y="108" width="92" height="150" rx="18"/><rect x="328" y="108" width="92" height="150" rx="18"/></g><path d="M126 262V330Q126 376 172 376H328Q374 376 374 330V262M250 262V376M160 184H216M284 184H340" fill="none" style="stroke:#45dcf5;stroke-width:22;stroke-linecap:round"/><circle cx="250" cy="376" r="40" fill="#45dcf5"/><circle cx="250" cy="376" r="15" fill="#0c3a55"/></svg></a>
   <button type="button" class="hb-rund hb-mehr" id="mehr" aria-haspopup="dialog" aria-label="Menü">⋯</button></span>
 </header>
+<nav id="himmelwerk" aria-label="Himmel" hidden>
+  <button type="button" id="uebersicht">Übersicht</button><button type="button" id="wahlOrt" aria-haspopup="dialog">Ort</button><button type="button" id="kompass" aria-pressed="false">Kompass</button><button type="button" id="linien" aria-pressed="true">Linien</button>
+</nav>
 <footer>
   <section id="karte" aria-live="polite" hidden>
     <button type="button" id="zuKarte" class="hb-zu" aria-label="Schließen">✕</button>
@@ -43,7 +46,7 @@
     <button type="button" data-blick="alles">Alles</button><button type="button" data-blick="erde">Erde</button><button type="button" data-blick="mond">Mond</button><button type="button" data-blick="schiff">Schiff</button>
   </nav>
   <nav id="arten" class="hb-werk" aria-label="Bereich">
-    <button type="button" data-id="sonnensystem">Sonnensystem</button><button type="button" data-id="mond">Mond</button><button type="button" data-id="mars">Mars</button><button type="button" id="alleMissionen" aria-haspopup="dialog">Missionen</button>
+    <button type="button" data-id="sternbild">Himmel</button><button type="button" data-id="sonnensystem">Sonnensystem</button><button type="button" data-id="mond">Mond</button><button type="button" data-id="mars">Mars</button><button type="button" id="alleMissionen" aria-haspopup="dialog">Missionen</button>
   </nav>
 </footer>
 <p id="laden">Wird geladen …</p>
@@ -51,6 +54,13 @@
 <dialog id="missionen" aria-label="Missionen">
   <div class="kopf"><h2>Missionen</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
   <div id="liste"></div>
+</dialog>
+<dialog id="ortwahl" aria-label="Standort">
+  <div class="kopf"><h2>Standort</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
+  <p>Der Himmel sieht an jedem Ort anders aus. Die Wahl bleibt auf diesem Gerät.</p>
+  <div class="reihe"><button type="button" id="hier">Meinen Standort nehmen</button></div>
+  <p id="ortmeldung" class="leise" aria-live="polite"></p>
+  <div class="reihe" id="orte"></div>
 </dialog>
 <dialog id="menue" aria-label="Menü">
   <div class="kopf"><h2>Observatory</h2><button type="button" class="hb-zu" data-zu aria-label="Schließen">✕</button></div>
@@ -60,6 +70,8 @@
   <p>Die Berge auf dem Mond sind gemessen und hier dreifach überzeichnet.</p>
   <p>Die Bahnen der Sonden und der Artemis-Flüge stammen von <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>. Der Flug von Apollo 11 ist nachgerechnet: Zeiten aus dem Missionsbericht, Mondbahn von Horizons, eine gute Näherung, keine Messung. Für manche Missionen gibt es keine Bahndaten.</p>
   <p>Die Raumfahrzeuge sind vereinfachte Modelle und nicht im richtigen Größenverhältnis.</p>
+  <p>Im Himmel: Ziehen sieht sich um, „Kompass“ folgt dem Handy, wenn du es an den Himmel hältst. Zeiten stehen in der Uhrzeit deines Geräts. Sterne und Planeten sind auf Bruchteile eines Grades gerechnet, Finsternisse auf wenige Minuten.</p>
+  <p>Die Bahn der ISS kommt von <a href="https://celestrak.org">CelesTrak</a> (braucht Netz), gerechnet mit <a href="lib/satellite-LICENSE">satellite.js (MIT)</a>. Sterne und Sternbilder aus <a href="lib/d3-celestial-LICENSE">d3-celestial (BSD)</a>.</p>
   <p>Was es zu erzählen gibt, steht in der Library.</p>
   <p>Bilder: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Mond: <a href="https://svs.gsfc.nasa.gov/4720">NASA Scientific Visualization Studio</a>. 3D-Darstellung mit <a href="lib/three-LICENSE">three.js (MIT-Lizenz)</a>.</p>
 </dialog>
