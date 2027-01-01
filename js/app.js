@@ -43,6 +43,7 @@ const FOTOS = {
   'sentinel-2': 'Modell. Foto: Rama, CC BY-SA 2.0 FR',
   fermi: 'Zeichnung: NASA, gemeinfrei',
   xrism: 'Zeichnung: ESA, CC BY-SA 3.0 IGO',
+  sonnensegel: 'Vor dem Start, noch ohne Segel. Foto: NASA/Brandon Torres, gemeinfrei',
 };
 const ORTE = d => ['landung', 'krater', 'gegend'].includes(d.art) || d.id === 'apollo-11';
 const AUF = d => d.auf ?? 'mond';   // auf welcher Kugel ein Ort liegt

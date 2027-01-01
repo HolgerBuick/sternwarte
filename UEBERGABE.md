@@ -24,7 +24,7 @@
 - Satelliten (`js/iss.js`): feste Auswahl in `SATS` (eigene Dinge, Text im Astronomie-Buch, Fotos in `bilder/sat/`, Urheber in `FOTOS` in `js/app.js`) und die hellsten von CelesTrak (`nr-<Katalognummer>`, ohne Buchtext). Übersicht: `#himmel/satellit`. `tests/sichtbar.json` ist die feste Antwort für die Prüfungen.
 - Kamera (Knopf im Himmel): Bild hinter dem Himmel, mit dem Finger schieben, „Abgleichen“ am hellsten Fleck; bewegte Punkte werden gemeldet (`js/sicht.js`, Versuchsstand). Nur mit nachgestellter Kamera geprüft, nicht am echten Handy und nicht in der Konsole.
 - Idee: Missweisung des Kompasses je Ort einrechnen.
-- `images-assets.nasa.gov` ist nicht freigegeben; darum fehlt beim Sonnensegel ein Foto.
+- Das Foto zum Sonnensegel kommt aus dem NASA-Archiv (`images-assets.nasa.gov`), nicht von Commons; im Buch hat der Eintrag darum kein Bild.
 
 ## Stand (1.1.2027, Himmel und ISS)
 - Reiter „Himmel“ (`sternbild`): 2D-Karte (`js/himmel.js`), Rechnungen in `js/rechnen.js` (Mond, Phasen, Finsternisse, Auf- und Untergang; gegen Horizons geprüft). Sterne: `daten/sterne.json` aus `build/sterne.py`.
