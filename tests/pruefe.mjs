@@ -14,7 +14,7 @@ const tippe = async (p, id) => { const q = await p.evaluate(id => sternwarte.sze
 pruefe('Daten: Kennungen, Texte; Orte haben Breite und Länge', async () => {
   const d = lies('daten/himmel.json').dinge;
   assert.equal(new Set(d.map(x => x.id)).size, d.length);
-  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && x.text && x.art, x.id); if (['landung', 'krater', 'gegend', 'flug'].includes(x.art)) assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
+  for (const x of d) { assert(/^[a-z0-9-]+$/.test(x.id) && x.name && (x.text || x.auf === 'mars') && x.art, x.id); if (['landung', 'krater', 'gegend', 'flug'].includes(x.art)) assert(Math.abs(x.breite) <= 90 && Math.abs(x.laenge) <= 180, x.id); }
 });
 pruefe('Planeten stehen, wo sie laut NASA (Horizons) stehen: höchstens 1 Grad daneben', async () => {
   for (const [n, jd, ...soll] of lies('tests/horizons.json')) {
@@ -65,6 +65,17 @@ pruefe('Mars: Knopf zeigt die Kugel mit ihren Orten; ein Ort vom Mond wechselt z
   assert(await p.evaluate(() => sternwarte.szene.punkt('olympus-mons'))); assert.equal(await p.evaluate(() => sternwarte.szene.punkt('apollo-12')), null);
   await p.evaluate(() => location.hash = '#himmel/apollo-12'); await steht(p, 'apollo-12', 'globus'); await p.waitForTimeout(800);
   assert(await p.evaluate(() => sternwarte.szene.punkt('apollo-12'))); assert.equal(await p.evaluate(() => sternwarte.szene.punkt('olympus-mons')), null);
+});
+pruefe('Library: Jedes Ding steht mit derselben Kennung im Astronomie-Buch; der Knopf führt dorthin', async p => {
+  const buch = new Set(lies('../colab-knowledge-graph/buecher/astronomy.json').nodes.map(n => n.id));
+  assert.deepEqual(lies('daten/himmel.json').dinge.filter(d => !buch.has(d.id)).map(d => d.id), []);
+  await p.goto(ADR + '#himmel/viking-1'); await da(p); await titel(p, 'Viking 1'); await p.getByText('Landung auf dem Mars').waitFor();
+  assert.equal(await p.getByRole('link', { name:'In der Library lesen' }).getAttribute('href'), '/colab-knowledge-graph/bibliothek/de.html#id=astronomy/viking-1');
+});
+pruefe('Im Rahmen: „In der Library lesen“ bittet die Konsole darum', async p => {
+  await p.goto('http://localhost:8822/rahmen?h=700'); await p.waitForFunction(() => gehoert.some(m => m.method === 'bereit'), null, { timeout:60000 });
+  await p.frames()[1].evaluate(() => location.hash = '#himmel/curiosity'); await p.frameLocator('#f').getByRole('button', { name:'In der Library lesen' }).click();
+  await p.waitForFunction(() => gehoert.some(m => m.method === 'voraus' && m.params.id === 'astronomy/curiosity'));
 });
 pruefe('Flug: Stationen vor und zurück, Regler, Blicke, Abspielen', async p => {
   await p.goto(ADR + '#himmel/apollo-11'); await da(p); await titel(p, 'Start');

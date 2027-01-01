@@ -1,7 +1,7 @@
 // Bedienung: verbindet Daten, Ansicht und Adresse.
 import { Szene } from './szene.js';
 import { planet, AE } from './bahnen.js';
-import { DRIN, sage, imBaukasten } from './baukasten.js';
+import { DRIN, sage, imBaukasten, inDerLibrary } from './baukasten.js';
 
 const $ = s => document.querySelector(s), P = 'himmel/', ADRESSE = 'https://holgerbuick.github.io/sternwarte/';
 const el = (name, was = {}, ...kinder) => { const e = document.createElement(name); for (const [k, w] of Object.entries(was)) if (k.startsWith('on')) e[k] = w; else e.setAttribute(k, w); e.append(...kinder.filter(k => k != null && k !== false)); return e; };
@@ -44,6 +44,8 @@ function setze(neu, was = null) {
 const erzaehle = () => sage('gewaehlt', { id:P + wahl });
 const waehle = (id, was) => { zeige(id, was); erzaehle(); };
 
+const art = d => ({ system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? (AUF(d) === 'mars' ? ' auf dem Mars' : ' auf dem Mond') : ''));
+
 // ---------- Karte ----------
 const stationNr = () => flug.stationen.reduce((n, s, i) => flugT >= s.t - 1 ? i : n, 0);
 function flugWerte() {
@@ -59,7 +61,8 @@ function maleKarte() {
     const s = flug.stationen[stationNr()];
     teile.push(el('h1', {}, s.name, ' ', el('span', { class:'leise' }, 'Apollo 11')), el('p', {}, s.text), el('p', { class:'leise', id:'werte' }, flugWerte()));
   } else {
-    teile.push(el('h1', {}, d.name), el('p', {}, d.text));
+    // Ohne eigenen Text (Orte auf dem Mars): Erzählt wird in der Library, hier steht nur, was es ist
+    teile.push(el('h1', {}, d.name), d.text ? el('p', {}, d.text) : el('p', { class:'leise' }, art(d)));
     const werte = [...d.werte];
     if (d.radius && d.id !== 'sonne' && d.id !== 'mond') {
       const p = planet(d.id, tag), e = planet('erde', tag);
@@ -70,6 +73,8 @@ function maleKarte() {
     const knoepfe = [];
     if (d.radius && !(modus === 'globus' && koerper === d.id)) knoepfe.push(el('button', { type:'button', onclick:() => zeige(d.id, { getippt:true, ansicht:true }) }, 'Aus der Nähe ansehen'));
     if (d.id === 'apollo-11') knoepfe.push(el('button', { type:'button', onclick:() => zeige(d.id) }, 'Flug ansehen'));
+    // Das Astronomie-Buch im Regal hat für jedes Ding dieselbe Kennung. In der Konsole kommt die Library daneben, allein geht es dorthin.
+    knoepfe.push(DRIN ? el('button', { type:'button', onclick:() => sage('voraus', { id:'astronomy/' + d.id }) }, 'In der Library lesen') : el('a', { href:inDerLibrary(d.id) }, 'In der Library lesen'));
     if (knoepfe.length) teile.push(el('div', { class:'reihe' }, ...knoepfe));
   }
   k.replaceChildren(...teile);
@@ -133,7 +138,7 @@ $('#zuKarte').onclick = () => { zu = true; male(); szene.groesse(); };
 
 // Suche (Lupe oben: menue.js, in der Konsole fragt dessen Suchfeld dasselbe)
 let finde;
-window.hbSuche = text => Object.assign(finde ? finde(text).map(({ ding:d, guete, auch }) => ({ name:d.name, text:{ system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? (AUF(d) === 'mars' ? ' auf dem Mars' : ' auf dem Mond') : ''), id:P + d.id, guete, auch, tu:() => { waehle(d.id); if (modus === 'flug') maleBlicke(); } })) : [], { laedt:!finde });
+window.hbSuche = text => Object.assign(finde ? finde(text).map(({ ding:d, guete, auch }) => ({ name:d.name, text:art(d), id:P + d.id, guete, auch, tu:() => { waehle(d.id); if (modus === 'flug') maleBlicke(); } })) : [], { laedt:!finde });
 window.hbSuche.alles = true;
 
 const kleinDrin = () => DRIN && innerHeight < 480;

@@ -1,6 +1,7 @@
 # Übergabe
 
 ## Stand (1.1.2027)
+Was es über ein Ding zu erzählen gibt, steht in der Bibliothek (Astronomie-Buch, gleiche Kennung), nicht hier: Orte auf dem Mars haben keinen eigenen Text. Jede Karte hat „In der Library lesen“ (in der Konsole Meldung `voraus {id:'astronomy/<id>'}`, Katalog `ruft`). Offen: Texte zu Mond und Planeten ebenso dorthin.
 Neu: Mars mit 13 Orten (Landestellen und große Landschaften). Orte auf anderen Kugeln als dem Mond haben in `build/himmel.py` das Feld `auf`. Das Astronomiebuch im Regal hat für dieselben Dinge dieselben Kennungen.
 
 ## Stand (30.12.2026)
