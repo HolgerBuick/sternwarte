@@ -20,10 +20,20 @@
 - Ortsnamen auf den Kugeln (`daten/namen.json`) sind nur Beschriftung, keine Dinge.
 - Karten in 1024 Punkten Breite; schärfere lägen bei `planetarymaps.usgs.gov` (nicht freigegeben).
 
+## Stand (1.1.2027, Starlink, Meldungen, Missweisung)
+- Starlink-Ketten (`frische()` in `js/iss.js`): aus CelesTraks Gruppe der letzten 30 Tage, ein Start ab 10 Satelliten unter rund 400 km. Kennung am Himmel `kette-<Startnummer>`, Ding `himmel/starlink`. `tests/neu.json` ist die feste Antwort.
+- „Helle Überflüge melden“: bis zu zehn Termine (ISS, Tiangong, Hubble, Ketten) in fünf Tagen, bei jedem Öffnen ersetzt (`auto` in der Wecker-Liste, Schalter `sternwarte-melden`).
+- Kompass: Missweisung nach dem World Magnetic Model 2025 bis Grad 8 (`js/nordweisung.js`), 2030 neu erzeugen.
+
+### Ideen (noch nicht beauftragt)
+- „Heute Nacht“: eine Karte mit dem Schönsten des Abends und Wetter (Wolken), Rotlicht-Ansicht fürs Dunkle.
+- Foto vom Himmel aufnehmen und die Sterne darin beschriften.
+- Polarlicht-Warnung (NOAA), Meteorschauer-Meldung, Planetentreffen am Himmel.
+- Jupitermonde und Saturnringe wie im Fernrohr.
+
 ## Stand (1.1.2027, Satelliten und Kamera)
 - Satelliten (`js/iss.js`): feste Auswahl in `SATS` (eigene Dinge, Text im Astronomie-Buch, Fotos in `bilder/sat/`, Urheber in `FOTOS` in `js/app.js`) und die hellsten von CelesTrak (`nr-<Katalognummer>`, ohne Buchtext). Übersicht: `#himmel/satellit`. `tests/sichtbar.json` ist die feste Antwort für die Prüfungen.
 - Kamera (Knopf im Himmel): Bild hinter dem Himmel, mit dem Finger schieben, „Abgleichen“ am hellsten Fleck; bewegte Punkte werden gemeldet (`js/sicht.js`, Versuchsstand). Nur mit nachgestellter Kamera geprüft, nicht am echten Handy und nicht in der Konsole.
-- Idee: Missweisung des Kompasses je Ort einrechnen.
 - Das Foto zum Sonnensegel kommt aus dem NASA-Archiv (`images-assets.nasa.gov`), nicht von Commons; im Buch hat der Eintrag darum kein Bild.
 
 ## Stand (1.1.2027, Himmel und ISS)

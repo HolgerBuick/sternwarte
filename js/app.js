@@ -75,7 +75,7 @@ function setze(neu, was = null) {
   modus = neu; koerper = was; laeuft = false;
   himmel.c.hidden = neu !== 'himmel'; document.documentElement.classList.toggle('am-himmel', neu === 'himmel');
   if (neu !== 'himmel') { if (himmel.video) kamera(false); if (himmel.lage) himmel.kompass(false); }
-  if (neu === 'himmel') { if (jetzt) himmelT = Date.now(); himmel.stelle(himmelT, standort); stelleIss(); ISS.lade().then(() => { if (modus === 'himmel') stelleHimmel(); }); }
+  if (neu === 'himmel') { if (jetzt) himmelT = Date.now(); himmel.stelle(himmelT, standort); stelleIss(); ISS.lade().then(() => { if (modus === 'himmel') { stelleHimmel(); male(); } }); }
   else if (neu === 'live') { szene.live(was, ISS.SATS[was].name, nach.get(was).schiff); stelleLive(true); ISS.lade().then(() => { if (modus === 'live') { stelleLive(true); male(); } }); }
   else if (neu === 'system') szene.system(tag);
   else if (neu === 'modell') { stelleModell = modell(szene, was, standort); stelleModell(tag); }
@@ -274,6 +274,12 @@ const mittag = ms => { const d = new Date(ms); if (d.getHours() < 12) d.setDate(
 function stelleIss() {
   const dunkel = R.stelle('sonne', himmelT, standort).hoch < -6, liste = [...Object.keys(ISS.SATS).map(id => ({ id })), ...(dunkel ? ISS.helle : [])];
   himmel.sats = liste.flatMap(({ id, name }) => { const p = ISS.gilt(id, himmelT) && ISS.vomOrt(id, himmelT, standort); return p && p.hoch > (ISS.SATS[id] ? 0 : 10) && p.hell ? [{ id, name, ...p }] : []; });
+  // Eine Starlink-Kette: jeder ein Punkt, nur der mittlere sichtbare trägt den Namen
+  if (dunkel) for (const k of ISS.ketten) {
+    const da = k.glieder.flatMap(g => { const p = ISS.gilt(g, himmelT) && ISS.vomOrt(g, himmelT, standort); return p && p.hoch > 10 && p.hell ? [{ id:g, name:'', kette:k.id, ...p }] : []; });
+    if (da.length) da[da.length >> 1].name = k.name;
+    himmel.sats.push(...da);
+  }
   // Der gewählte: seine Bahn der nächsten 6 Minuten, alle 15 Sekunden ein Punkt
   const id = ziel?.art === 'sat' && ziel.id;
   himmel.bahn = id && ISS.gilt(id, himmelT) ? Array.from({ length:25 }, (_, i) => ISS.vomOrt(id, himmelT + i * 15000, standort)?.v).filter(Boolean) : null;
@@ -289,6 +295,7 @@ function setzeHimmel(ms, bleibtJetzt = false) {
 function richte(id) {
   const d = nach.get(id);
   if (id === 'sternschnuppe') { const s = naechsteSchauer(himmelT, 1)[0]; himmel.wahl = s.id; himmel.zeige(himmel.ortVon(s.id)); return; }
+  if (id === 'satellit' || id === 'starlink') return;
   if (d?.art === 'ereignis') { const w = id === 'sonnenfinsternis' ? 'sonne' : 'mond'; himmel.wahl = w; himmel.zeige(himmel.ortVon(w)); return; }
   const v = id === 'sternbild' ? null : himmel.ortVon(id); if (v) himmel.zeige(v);
 }
@@ -336,7 +343,8 @@ function karteHimmel(k) {
   const d = nach.get(wahl), teile = [], knoepfe = [];
   const knopf = (text, tu) => knoepfe.push(el('button', { type:'button', onclick:tu }, text));
   if (d.id === 'satellit') satelliten(teile);
-  else if (d.art === 'ereignis') {
+  else if (d.id === 'starlink' && !ziel) teile.push(el('h1', {}, d.name), el('p', { class:'leise' }, 'Frisch gestartete Satelliten, die noch als Lichterkette fliegen'), starlinkListe());
+  else if (d.art === 'ereignis' && ziel?.art !== 'sat') {
     teile.push(el('h1', {}, d.name), el('p', { class:'leise' }, d.id === 'mondphasen' ? `Jetzt: ${himmel.phase.name}, ${Math.round(himmel.phase.hell * 100)} % beleuchtet` : `für ${standort.name}`));
     if (d.id === 'mondphasen') teile.push(zeilen(...R.naechstePhasen(himmelT, 8).map(p => zeileKnopf(R.PHASEN[p.nr], `${langTag(p.ms)}, ${uhrzeit(p.ms)} Uhr`, () => beiTermin(p.ms, 'mond', 40, { titel:R.PHASEN[p.nr], ms:p.ms, dauer:STUNDE, vorher:60 })))));
     else if (d.id === 'sternschnuppe') teile.push(zeilen(...naechsteSchauer(himmelT, 7).map(s => zeileKnopf(s.name, `Nacht auf ${kurzTag(s.ms)} ${new Date(s.ms).getFullYear()} · ${s.mond}`,
@@ -344,7 +352,8 @@ function karteHimmel(k) {
     else teile.push(zeilen(...R.finsternisse(himmelT, standort, 8, [d.id === 'sonnenfinsternis' ? 'sonne' : 'mond']).map(finsterZeile)));
   } else if (ziel) {
     const v = himmel.ortVon(ziel.id), id = ziel.id;
-    teile.push(el('h1', {}, ziel.name), el('p', { class:'leise' }, d.zeigt ? `Am Himmel zu finden: ${d.beispiel}` : { stern:'Stern', nebel:id === 'andromeda' ? 'Galaxie' : 'Gasnebel', bild:'Sternbild', sat:'am Himmel' }[ziel.art] ?? (id === 'sonne' ? 'Stern' : id === 'mond' ? `${himmel.phase.name}, ${Math.round(himmel.phase.hell * 100)} % beleuchtet` : 'Planet')));
+    const kette = ISS.ketten.find(x => x.id === ziel.id);
+    teile.push(el('h1', {}, ziel.name), el('p', { class:'leise' }, kette ? `${kette.glieder.length} Satelliten dicht hintereinander. Wie hell sie sind, lässt sich nicht vorhersagen.` : d.zeigt ? `Am Himmel zu finden: ${d.beispiel}` : { stern:'Stern', nebel:id === 'andromeda' ? 'Galaxie' : 'Gasnebel', bild:'Sternbild', sat:'am Himmel' }[ziel.art] ?? (id === 'sonne' ? 'Stern' : id === 'mond' ? `${himmel.phase.name}, ${Math.round(himmel.phase.hell * 100)} % beleuchtet` : 'Planet')));
     const werte = [['Jetzt', v ? liegt(v) : 'unter dem Horizont']];
     if (ziel.art !== 'sat') {
       const was = WANDLER[id] ? id : null;
@@ -361,7 +370,7 @@ function karteHimmel(k) {
     }
     teile.push(el('dl', {}, ...werte.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])));
     if (ISS.SATS[id]) { knopf(frage(id), () => { wahl = id; ansehen('live', id); }); teile.push(...satTeile(id)); }
-    else if (ziel.art === 'sat') teile.push(el('dl', {}, ...bahnWerte(id)), ...satTeile(id));
+    else if (ziel.art === 'sat') { if (ISS.bahn(id)) teile.push(el('dl', {}, ...bahnWerte(id))); teile.push(...satTeile(id)); }
     else if (WANDLER[id]) knopf('Aus der Nähe ansehen', () => zeige(id));
     if (v && R.hoehe(v).hoch > -15) knopf('Dorthin sehen', () => himmel.zeige(v));
     knopf('Übersicht', () => { ziel = null; himmel.wahl = null; wahl = 'sternbild'; stelleIss(); male(); adresse(); himmel.male(); });
@@ -396,11 +405,54 @@ const frage = id => id === 'iss' || id === 'tiangong' ? 'Wo ist sie gerade?' : i
 const bahnWerte = id => { const b = ISS.bahn(id); return b ? [['Einmal rum', `${zahl(b.umlauf)} Minuten`], ['Bahn', `${zahl(b.neigung)}° zum Äquator`]].flatMap(([a, w]) => [el('dt', {}, a), el('dd', {}, w)]) : []; };
 /** Die Übersicht: was gerade über dir ist, und alle mit eigener Seite */
 function satelliten(teile) {
-  const jetztDa = himmel.sats.filter(s => s.hoch > 10);
+  const jetztDa = himmel.sats.filter(s => s.hoch > 10 && !(s.kette && !s.name));
   teile.push(el('h1', {}, 'Satelliten'), el('p', { class:'leise' }, jetztDa.length ? `Gerade über ${standort.name} im Sonnenlicht: ${jetztDa.length}` : `Gerade ist über ${standort.name} keiner zu sehen.`));
-  teile.push(zeilen(...jetztDa.sort((a, b) => b.hoch - a.hoch).slice(0, 12).map(s => zeileKnopf(ISS.name(s.id), liegt(s.v), () => {
-    amHimmelGetippt({ id:s.id, art:'sat', name:ISS.SATS[s.id]?.titel ?? s.name, ding:ISS.SATS[s.id] ? s.id : undefined, v:s.v }); himmel.zeige(s.v);
-  }))), el('h3', {}, 'Bekannte Satelliten'), zeilen(...Object.keys(ISS.SATS).map(id => zeileKnopf(ISS.SATS[id].name, [nach.get(id).jahr && `seit ${nach.get(id).jahr}`].filter(Boolean).join(''), () => waehle(id)))));
+  teile.push(zeilen(...jetztDa.sort((a, b) => b.hoch - a.hoch).slice(0, 12).map(s => zeileKnopf(s.kette ? 'Starlink-Kette' : ISS.name(s.id), liegt(s.v), () => {
+    amHimmelGetippt(s.kette ? { id:s.kette, art:'sat', name:s.name, ding:'starlink', v:s.v } : { id:s.id, art:'sat', name:ISS.SATS[s.id]?.titel ?? s.name, ding:ISS.SATS[s.id] ? s.id : undefined, v:s.v }); himmel.zeige(s.v);
+  }))), ...meldeTeile(), el('h3', {}, 'Starlink-Ketten'), starlinkListe(), el('h3', {}, 'Bekannte Satelliten'), zeilen(...Object.keys(ISS.SATS).map(id => zeileKnopf(ISS.SATS[id].name, [nach.get(id).jahr && `seit ${nach.get(id).jahr}`].filter(Boolean).join(''), () => waehle(id)))));
+}
+
+/** Die frischen Ketten; antippen zeigt, wann sie vorbeikommt */
+function starlinkListe() {
+  if (!ISS.ketten.length) return el('p', { class:'leise' }, 'Zurzeit ist keine frische Kette unterwegs, oder es fehlt das Netz.');
+  return zeilen(...ISS.ketten.map(k => zeileKnopf(`${k.glieder.length} Satelliten`, `Start ${k.start.replace('-', ', Nummer ')}`, () => {
+    if (modus !== 'himmel') amHimmel('starlink');
+    amHimmelGetippt({ id:k.id, art:'sat', name:k.name, ding:'starlink' }); const v = himmel.ortVon(k.id); if (v) { himmel.zeige(v); ziel.v = v; }
+  })));
+}
+
+// ---------- Helle Überflüge melden ----------
+const MELDEN = 'sternwarte-melden';
+const meldenAn = () => { try { return localStorage.getItem(MELDEN) === 'ja'; } catch { return false; } };
+const merkeMelden = an => { try { an ? localStorage.setItem(MELDEN, 'ja') : localStorage.removeItem(MELDEN); } catch {} };
+/** Die nächsten, die sich lohnen: hoch am Himmel und nicht mitten in der Nacht (5 bis 24 Uhr), höchstens zehn in fünf Tagen */
+function helleUeberfluege() {
+  const t = Date.now(), ids = ['iss', 'tiangong', 'hubble', ...ISS.ketten.map(k => k.id)];
+  return ids.flatMap(id => ISS.gilt(id, t) ? ISS.ueberfluege(id, t + 11 * 60000, standort, 30, 5).filter(u => u.hoch >= (id.startsWith('kette-') ? 30 : 40) && new Date(u.von).getHours() >= 5) : [])
+    .sort((a, b) => a.von - b.von).slice(0, 10)
+    .map(u => ({ auto:true, ms:u.von - 10 * 60000, titel:`${ISS.name(u.id)} zu sehen`, text:`${kurzTag(u.von)}, ${uhrzeit(u.von)} Uhr, ${R.richtung(u.vonAz)} nach ${R.richtung(u.bisAz)}, ${Math.round(u.hoch)}° hoch, von ${standort.name}`.slice(0, 200) }));
+}
+/** Ersetzt die selbst eingetragenen Meldungen durch die aktuellen; von Hand bestellte bleiben */
+async function fuelleNach() {
+  const neu = helleUeberfluege(), hand = Wecker.termine().filter(x => !x.auto);
+  await Wecker.setze([...hand, ...neu].sort((a, b) => a.ms - b.ms).slice(0, 30));
+  return neu.length;
+}
+let meldeSatz = '';
+function meldeTeile() {
+  if (!Wecker.moeglich()) return [];
+  const an = meldenAn(), sage = s => { meldeSatz = s; male(); };
+  return [el('div', { class:'reihe' }, el('button', { type:'button', id:'helleMelden', 'aria-pressed':String(an), onclick:async () => {
+    sage('Einen Augenblick …');
+    try {
+      if (an) { merkeMelden(false); await Wecker.setze(Wecker.termine().filter(x => !x.auto)); return sage('Abbestellt.'); }
+      // Auch wenn gerade nichts ansteht, jetzt um Erlaubnis fragen, solange der Finger noch gilt
+      if (await Notification.requestPermission() !== 'granted') throw Error('Meldungen sind für diese Seite gesperrt. Das lässt sich in den Einstellungen des Browsers ändern.');
+      await ISS.lade(); const n = await fuelleNach(); merkeMelden(true);
+      sage(n ? `Bestellt: ${n} helle Überflüge, je 10 Minuten vorher.` : 'In den nächsten Tagen gibt es keinen hellen Überflug. Beim nächsten Öffnen schaut die App wieder nach.');
+    } catch (f) { sage(f.message); }
+  } }, 'Helle Überflüge melden')),
+    el('p', { class:'leise', 'aria-live':'polite' }, meldeSatz || 'ISS, Tiangong und Starlink-Ketten. Öffne die App alle paar Tage, dann kommen neue Meldungen dazu.')];
 }
 
 // ---------- Ein Satellit über der Erde ----------
@@ -464,7 +516,7 @@ async function bestelle(liste, satz) {
 const dazu = t => [...Wecker.termine().filter(x => x.titel !== t.titel || x.ms !== t.ms), t].sort((a, b) => a.ms - b.ms).slice(0, 30);
 $('#melden').onclick = () => bestelle(dazu(gemerkt), `Bestellt. Die Meldung kommt ${kurzTag(gemerkt.ms)} um ${uhrzeit(gemerkt.ms)} Uhr.`);
 $('#probe').onclick = () => bestelle(dazu({ ms:Date.now() + 40000, titel:'Probe aus der Sternwarte', text:'So sieht eine Meldung aus.' }), 'Unterwegs. Sie kommt in etwa einer Minute, auch wenn du die App schließt.');
-$('#abbestellen').onclick = () => bestelle([], 'Alles abbestellt.');
+$('#abbestellen').onclick = () => { merkeMelden(false); bestelle([], 'Alles abbestellt.'); };
 
 // ---------- Standort ----------
 function setzeOrt(o) {
@@ -583,6 +635,8 @@ try {
   himmel = new Himmel($('#buehne'), sterne, { rand:() => ({ oben:kleinDrin() ? 44 : 60, unten:innerWidth >= 900 ? 8 : $('footer').offsetHeight + 8 }), getippt:amHimmelGetippt });
   maleListe();
   vonAdresse(); szene.groesse();
+  // Bestellte helle Überflüge bei jedem Öffnen auffrischen
+  if (meldenAn() && Wecker.moeglich() && Notification.permission === 'granted') ISS.lade().then(fuelleNach).catch(() => {});
   addEventListener('hashchange', vonAdresse);
   new ResizeObserver(() => { szene.groesse(); himmel.male(); }).observe($('footer'));
   $('#laden').hidden = true;

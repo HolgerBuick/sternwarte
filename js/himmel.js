@@ -2,6 +2,7 @@
 // Gezeichnet auf eine eigene Fläche; Ziehen sieht sich um, zwei Finger vergrößern, „Kompass“ folgt dem Handy.
 import { SATS } from './iss.js';
 import { fleck, verfolge } from './sicht.js';
+import { missweisung } from './nordweisung.js';
 import * as R from './rechnen.js';
 
 const RAD = Math.PI / 180;
@@ -67,6 +68,8 @@ export class Himmel {
   /** Neue Zeit oder neuer Ort */
   stelle(ms, ort) {
     this.ms = ms; this.ort = ort;
+    // Der Kompass zeigt zum magnetischen Norden; die Karte braucht den wahren
+    this.nord = missweisung(ort, ms);
     const h = R.horizont(ms, ort), dreh = v => { const p = h(v), l = Math.hypot(...p); return [p[0] / l, p[1] / l, p[2] / l]; };
     this.h = { sterne:this.sterne.map(s => dreh(s.v)), bilder:this.bilder.map(b => ({ mitte:dreh(b.v), linien:b.linien.map(l => l.map(dreh)) })), orte:this.orte.map(o => dreh(o.v)) };
     this.wandler = Object.entries(WANDLER).map(([id, [name, farbe]]) => {
@@ -80,7 +83,7 @@ export class Himmel {
   zeige(v) { const { az, hoch } = R.hoehe(v); this.az = az; this.hoch = Math.min(80, Math.max(-10, hoch)); this.male(); }
   ortVon(id) {
     const w = this.wandler.find(w => w.id === id); if (w) return w.v;
-    if (SATS[id]) return this.sats.find(s => s.id === id)?.v ?? null;
+    if (SATS[id] || /^(nr|kette)-/.test(id)) return this.sats.find(s => s.id === id || s.kette === id)?.v ?? null;
     let i = this.sterne.findIndex(s => s.ding === id); if (i >= 0) return this.h.sterne[i];
     i = this.bilder.findIndex(b => b.ding === id); if (i >= 0) return this.h.bilder[i].mitte;
     i = this.orte.findIndex(o => o.id === id); return i >= 0 ? this.h.orte[i] : null;
@@ -177,8 +180,8 @@ export class Himmel {
       // Satelliten mit eigener Seite groß und mit Namen, die anderen als kleine Punkte
       const eigen = SATS[s.id], gewaehlt = this.wahl === s.id, halb = eigen || gewaehlt ? 4 : 2;
       g.fillStyle = '#7fe9df'; g.fillRect(p[0] - halb, p[1] - halb, 2 * halb, 2 * halb);
-      if (eigen || gewaehlt) schrift(eigen?.name ?? s.name, p[0], p[1] - 14, '#7fe9df', 13, true);
-      this.ziele.push({ id:s.id, art:'sat', name:eigen?.titel ?? s.name, ding:eigen ? s.id : undefined, v:s.v, x:p[0], y:p[1], vorn:!!eigen });
+      if (s.name && (eigen || gewaehlt || s.kette)) schrift(eigen?.name ?? s.name, p[0], p[1] - 14, '#7fe9df', 13, true);
+      this.ziele.push({ id:s.kette ?? s.id, art:'sat', name:s.kette ? 'Starlink-Kette' : eigen?.titel ?? s.name, ding:eigen ? s.id : s.kette ? 'starlink' : undefined, v:s.v, x:p[0], y:p[1], vorn:!!eigen });
     }
     // Was sich im Kamerabild bewegt
     if (video && this.bewegt) {
@@ -273,7 +276,7 @@ export class Himmel {
     if (verfolge(this.spur, p, ms)) {
       const q = this.spur.at(-1), x = bild.x0 + q.x * bild.mass, y = bild.y0 + q.y * bild.mass, v = this.richtungBei(x, y);
       const nah = this.sats.map(s => ({ s, w:Math.acos(Math.min(1, punktmal(s.v, v))) / RAD })).sort((a, b) => a.w - b.w)[0];
-      this.bewegt = { x, y, ms, text:nah && nah.w < 10 ? `Das ist wohl ${SATS[nah.s.id]?.name ?? nah.s.name}` : 'Unbekannt: Flugzeug oder Satellit?' };
+      this.bewegt = { x, y, ms, text:nah && nah.w < 10 ? `Das ist wohl ${nah.s.kette ? 'Starlink' : SATS[nah.s.id]?.name ?? nah.s.name}` : 'Unbekannt: Flugzeug oder Satellit?' };
       this.male();
     } else if (this.bewegt && ms - this.bewegt.ms > 2500) { this.bewegt = null; this.male(); }
   }
@@ -290,7 +293,7 @@ export class Himmel {
       const hoere = e => {
         const alpha = e.webkitCompassHeading != null ? 360 - e.webkitCompassHeading : e.alpha;
         if (alpha == null || e.beta == null) return;
-        this.lage = ruhig(this.lage, blickAus(alpha, e.beta, e.gamma, screen.orientation?.angle ?? 0));
+        this.lage = ruhig(this.lage, blickAus(alpha - (this.nord ?? 0), e.beta, e.gamma, screen.orientation?.angle ?? 0));
         const { az, hoch } = R.hoehe(this.lage.f); this.az = az; this.hoch = Math.min(89, Math.max(-20, hoch)); this.male(); ja(true);
       };
       this.horcher = [art, hoere]; addEventListener(art, hoere);

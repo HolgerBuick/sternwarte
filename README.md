@@ -4,7 +4,7 @@ Sternenhimmel, Sonnensystem, Mond, Mars und die Missionen der Raumfahrt in 3D, a
 Läuft als Webseite am Handy und am PC: <https://holgerbuick.github.io/sternwarte/>
 
 - **Himmel:** Sterne, Sternbilder, Planeten und Mond für den eigenen Ort und jede Uhrzeit, auch mit Kompass; Mondphasen, Sonnen- und Mondfinsternisse.
-- **Satelliten:** ISS, Hubble, Umweltsatelliten und die hellsten am Himmel: wo sie gerade sind, ihre Bahn und wann man sie sieht.
+- **Satelliten:** ISS, Hubble, Umweltsatelliten und die hellsten am Himmel: wo sie gerade sind, ihre Bahn und wann man sie sieht; frische Starlink-Ketten und Meldungen vor hellen Überflügen.
 - **Kamera:** den Himmel mit dem Kamerabild des Handys vergleichen.
 - **Sonnensystem:** Planeten an ihrer richtigen Stelle, für jedes Datum; die Zeit kann laufen.
 - **Planeten aus der Nähe:** drehen, vergrößern; der Mond mit Gebirgen und Kratern (NASA-Höhendaten) und den Landeplätzen.

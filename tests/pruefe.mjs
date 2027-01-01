@@ -32,6 +32,35 @@ pruefe('Ceres, Vesta, Halley stehen, wo sie laut Horizons stehen: höchstens 1 G
     assert(w < 1, `${n} ${jd}: ${w.toFixed(2)} Grad`);
   }
 });
+pruefe('Missweisung: der Kompass wird auf den wahren Norden umgerechnet', async p => {
+  await dunkel(p);
+  const [de, ny] = await p.evaluate(async () => { const { missweisung } = await import('./js/nordweisung.js'), t = Date.UTC(2027, 0, 1); return [missweisung({ breite:51.2, laenge:10.4 }, t), missweisung({ breite:40.7, laenge:-74 }, t)]; });
+  assert(Math.abs(de - 4.3) < .5 && Math.abs(ny + 12.5) < .5, `${de} ${ny}`);
+  await p.evaluate(() => DeviceOrientationEvent.requestPermission = async () => 'granted'); await p.locator('#kompass').click(); await p.waitForFunction(() => sternwarte.himmel.horcher);
+  const az = await p.evaluate(async () => { const R = await import('./js/rechnen.js'); for (let i = 0; i < 150; i++) dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha:270, beta:90, gamma:0, absolute:true })); return R.hoehe(sternwarte.himmel.lage.f).az; });
+  // Magnetisch Ost (90°) liegt in Deutschland gut vier Grad weiter südlich
+  assert(Math.abs(az - 94.3) < .6, String(az));
+});
+pruefe('Starlink: Kette in der Übersicht, eigene Karte mit Überflügen', async p => {
+  await dunkel(p, '#himmel/starlink'); await titel(p, 'Starlink-Ketten'); await p.locator('.zeilen button', { hasText:'Satelliten' }).first().click();
+  await titel(p, 'Starlink-Kette'); await p.getByText(/dicht hintereinander/).waitFor(); await p.getByText(/zum Äquator/).waitFor(); await p.getByText(/zu sehen/i).first().waitFor();
+});
+pruefe('Helle Überflüge melden: bestellen, auffrischen, abbestellen', async p => {
+  // Über Deutschland steht in diesen Tagen nichts Helles an; von Mexiko aus schon
+  await p.addInitScript(() => localStorage.setItem('sternwarte-ort', JSON.stringify({ name:'Mexiko', breite:19, laenge:-99 })));
+  const an = [];
+  await p.route('https://insel.tsoo.de/api/wecker', r => { const q = r.request(); an.push([q.method(), q.postDataJSON()]); r.fulfill({ status:200, headers:{ 'Access-Control-Allow-Origin':'*' }, json:{ schluessel:'AAAA', anzahl:1 } }); });
+  await p.addInitScript(() => {
+    const abo = { options:{ applicationServerKey:new Uint8Array([0, 0, 0]).buffer }, toJSON:() => ({ endpoint:'https://fcm.googleapis.com/x', keys:{ p256dh:'a', auth:'b' } }), unsubscribe:async () => {} };
+    Object.defineProperty(navigator, 'serviceWorker', { value:{ ready:Promise.resolve({ pushManager:{ getSubscription:async () => abo, subscribe:async () => abo } }), register:async () => {}, addEventListener:() => {} } });
+    window.PushManager = window.PushManager ?? function () {}; Notification.requestPermission = async () => 'granted'; Object.defineProperty(Notification, 'permission', { get:() => 'granted' });
+  });
+  await dunkel(p, '#himmel/satellit'); await p.locator('#helleMelden').click(); await p.getByText(/Bestellt:|keinen hellen Überflug/).waitFor();
+  assert.equal(await p.locator('#helleMelden').getAttribute('aria-pressed'), 'true');
+  const liste = an.find(a => a[0] === 'PUT')?.[1].termine ?? []; assert(liste.length && liste.length <= 10 && liste.every(t => t.auto && t.titel.endsWith('zu sehen')), JSON.stringify(liste));
+  await p.reload(); await da(p); await p.waitForTimeout(1500); assert(an.filter(a => a[0] === 'PUT').length >= 2, 'nicht aufgefrischt');
+  await p.locator('#helleMelden').click(); await p.getByText('Abbestellt.').waitFor(); assert.equal(an.at(-1)[0], 'DELETE');
+});
 pruefe('Kompass: wie durch eine Kamera, der Horizont bleibt gerade und Sterne bleiben darauf liegen', async p => {
   await dunkel(p);
   // Der Prüfbrowser hat keine Sensoren und erlaubt sie nicht: nachgestellt
@@ -42,7 +71,7 @@ pruefe('Kompass: wie durch eine Kamera, der Horizont bleibt gerade und Sterne bl
       for (let i = 0; i < 150; i++) { dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha:30, beta, gamma, absolute:true })); }
       return sternwarte.himmel.lage;
     }, [beta, gamma]);
-    const soll = blickAus(30, beta, gamma, 0);
+    const soll = blickAus(30 - await p.evaluate(() => sternwarte.himmel.nord), beta, gamma, 0);
     for (const n of ['f', 'r', 'o']) soll[n].forEach((x, i) => assert(Math.abs(x - lage[n][i]) < .001, n));
     await p.waitForTimeout(100); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/kompass-${beta}.png` });
   }
@@ -314,7 +343,7 @@ for (const { name, tu, egal } of pruefungen) {
   if (process.argv[2] && !name.includes(process.argv[2])) continue;
   const c = await browser.newContext({ viewport:{ width:390, height:760 }, hasTouch:false, serviceWorkers:'block' }), p = await c.newPage(), fehler = [];
   // Die Bahn der ISS kommt in der Prüfung aus einer gespeicherten Antwort
-  await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL(r.request().url().includes('GROUP=') ? 'tests/sichtbar.json' : 'tests/iss.json', WURZEL)) }));
+  await p.route('https://celestrak.org/**', r => r.fulfill({ contentType:'application/json', headers:{ 'access-control-allow-origin':'*' }, body:readFileSync(new URL(r.request().url().includes('last-30-days') ? 'tests/neu.json' : r.request().url().includes('GROUP=') ? 'tests/sichtbar.json' : 'tests/iss.json', WURZEL)) }));
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
   try { await tu(p); assert.deepEqual(egal ? fehler.filter(f => !egal.test(f)) : fehler, []); console.log('gut    ', name); if (process.env.BILDER) await p.screenshot({ path:`${process.env.BILDER}/${pruefungen.findIndex(x => x.name === name)}.png` }); }
   catch (f) { schlecht++; console.log('FEHLER ', name, '\n', f.message, fehler.slice(0, 3)); }

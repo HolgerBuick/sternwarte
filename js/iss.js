@@ -15,17 +15,20 @@ const lies = () => { try { return JSON.parse(localStorage.getItem(SPEICHER)) ?? 
 const bahnen = {}, zuletzt = {};
 /** Die hellsten Satelliten (rund 150), auch die ohne eigene Seite: Kennung `nr-…` */
 export let helle = [];
+/** Frisch gestartete Starlink-Satelliten, die noch als Kette fliegen: Kennung `kette-<Startnummer>` */
+export let ketten = [];
 let laedt = null;
 
 /** Aus dem Speicher oder, wenn älter als zwei Stunden, neu von CelesTrak */
-async function hole(schluessel, frage) {
+async function hole(schluessel, frage, nur) {
   let alt = lies()[schluessel];
   if ((!alt || Date.now() - alt.geholt > 2 * 3600000) && Date.now() - (zuletzt[schluessel] ?? -Infinity) > 60000) {
     zuletzt[schluessel] = Date.now();
     try {
       const a = await fetch(ADRESSE + frage, { signal:AbortSignal.timeout(10000) }); if (!a.ok) throw Error(a.status);
       const liste = await a.json(); if (!liste[0]?.EPOCH) throw Error('leer');
-      alt = { geholt:Date.now(), ...(schluessel === 'helle' ? { liste } : { bahn:liste[0] }) };
+      const viele = frage.startsWith('GROUP=');
+      alt = { geholt:Date.now(), ...(viele ? { liste:nur ? liste.filter(nur) : liste } : { bahn:liste[0] }) };
       try { localStorage.setItem(SPEICHER, JSON.stringify({ ...lies(), [schluessel]:alt })); } catch {}
     } catch {}
   }
@@ -45,11 +48,27 @@ async function alles() {
   // Was nicht in der Liste steht, einzeln
   await Promise.all(Object.entries(SATS).map(async ([id, s]) => merke(id, nachNr.get(s.nr) ?? (await hole(id, 'CATNR=' + s.nr))?.bahn)));
 }
+/* Nach dem Start fliegen die Satelliten eines Starts tief und dicht hintereinander; nach einigen Wochen sind sie oben
+   und verteilt. Darum nur die Starts der letzten 30 Tage, und nur, was noch unter rund 400 km fliegt. */
+async function frische() {
+  const liste = (await hole('starlink', 'GROUP=last-30-days', b => b.OBJECT_NAME.startsWith('STARLINK')))?.liste ?? [], starts = new Map();
+  for (const b of liste) if (b.MEAN_MOTION > 15.5) { const s = b.OBJECT_ID.slice(0, 8); starts.set(s, [...starts.get(s) ?? [], b]); }
+  ketten = [...starts].filter(([, l]) => l.length >= 10).map(([start, l]) => {
+    const id = 'kette-' + start, glieder = l.map(b => 'sl-' + b.NORAD_CAT_ID);
+    l.forEach((b, i) => merke(glieder[i], b));
+    // Für Überflug und Bahn zählt der Satellit mitten in der Kette
+    const orte = glieder.map(g => ueber(g, Date.now())?.roh), da = orte.filter(Boolean);
+    const mitte = [0, 1, 2].map(k => da.reduce((a, o) => a + o[k], 0) / da.length), weit = o => o ? Math.hypot(...o.map((x, k) => x - mitte[k])) : Infinity;
+    const m = orte.reduce((best, o, i) => weit(o) < weit(orte[best]) ? i : best, 0);
+    bahnen[id] = bahnen[glieder[m]];
+    return { id, name:'Starlink-Kette', start, glieder, mitte:glieder[m] };
+  });
+}
 /** Holt die Bahndaten. Brauchbar sind auch gespeicherte ohne Netz, bis zu 14 Tage alt. */
 export function lade() {
-  return laedt ??= alles().then(() => { laedt = null; });
+  return laedt ??= Promise.all([alles(), frische()]).then(() => { laedt = null; });
 }
-export const name = id => SATS[id]?.name ?? helle.find(h => h.id === id)?.name;
+export const name = id => SATS[id]?.name ?? (id.startsWith('kette-') ? 'Starlink-Kette' : helle.find(h => h.id === id)?.name);
 /** Neigung der Bahn zum Äquator (Grad) und Dauer einer Erdumrundung (Minuten) */
 export const bahn = id => bahnen[id] && { neigung:bahnen[id].neigung, umlauf:bahnen[id].umlauf };
 /** Gilt die Rechnung für diesen Zeitpunkt? Die Bahn ändert sich; mehr als ein paar Tage taugt sie nicht. */

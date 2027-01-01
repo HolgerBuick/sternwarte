@@ -101,6 +101,7 @@ teleskop('hubble', 'Teleskop Hubble', 1990, 'hubble', ['Hubble'])
 teleskop('james-webb', 'Teleskop James Webb', 2021, 'webb', ['James Webb', 'JWST'])
 
 # ---------- Satelliten mit eigener Seite (Bahnen live, js/iss.js) ----------
+ding('starlink', 'Starlink-Ketten', 'ereignis', ['Starlink', 'Lichterkette'], jahr=2019)
 def satellit(id, name, jahr, auch=(), schiff='satellit'): ding(id, name, 'erdsatellit', auch, jahr=jahr, schiff=schiff, ziel='erde')
 satellit('envisat', 'Envisat', 2002)
 satellit('terra', 'Terra', 1999, ['Erdbeobachtung'])
