@@ -176,6 +176,13 @@ for id, name, zeigt, beispiel, auch in [
     ('pulsar', 'Pulsar', 'krebsnebel', 'Krebspulsar', []), ('roter-riese', 'Roter Riese', 'beteigeuze', 'Beteigeuze', []),
     ('exoplanet', 'Exoplanet', 'pegasi51', '51 Pegasi, Planet gefunden 1995', ['Exoplaneten'])]:
     ding(id, name, 'begriff', auch, zeigt=zeigt, beispiel=beispiel)
+# Bewegte Bilder (js/modelle.js)
+ding('tag-nacht', 'Tag und Nacht', 'modell', ['Tag', 'Nacht'])
+ding('jahreszeiten', 'Jahreszeiten', 'modell', ['Sommer', 'Winter', 'Frühling', 'Herbst'])
+ding('gezeiten', 'Gezeiten', 'modell', ['Ebbe und Flut', 'Springflut', 'Nippflut'])
+for id, name, zeigt, beispiel, auch in [('erddrehung', 'Erddrehung', 'tag-nacht', 'Tag und Nacht', []), ('achsneigung', 'Neigung der Erdachse', 'jahreszeiten', 'Jahreszeiten', ['Erdachse']),
+    ('erdbahn', 'Erdbahn', 'jahreszeiten', 'Jahreszeiten', [])]:
+    ding(id, name, 'begriff', auch, zeigt=zeigt, beispiel=beispiel)
 ding('sternschnuppe', 'Sternschnuppen', 'ereignis', ['Sternschnuppe', 'Meteor', 'Perseiden', 'Geminiden'])
 ids = {d['id'] for d in D}
 assert len(ids) == len(D)

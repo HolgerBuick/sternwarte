@@ -7,7 +7,8 @@
 - Sternschnuppen: feste Liste `SCHAUER` in `app.js` (Termine auf etwa einen Tag genau).
 - „In den Kalender“ nach dem Antippen eines Termins: Google-Link oder `.ics`, ohne eigenen Dienst. Echte Meldungen bräuchten einen Server.
 - Neue Dinge brauchen in der Konsole eine Zeile in `inhalte/querverweise.json`, dann `inhalte/bau.py`.
-- Noch ohne Ansicht: u. a. Korona, Gezeiten, Jahreszeiten, Tag und Nacht, Oortsche Wolke, Meteorit, Deimos, Titania, Proxima Centauri.
+- Bewegte Bilder (`js/modelle.js`, `art:'modell'`): Tag und Nacht, Jahreszeiten, Gezeiten.
+- Noch ohne Ansicht: u. a. Korona, Oortsche Wolke, Meteorit, Deimos, Titania, Proxima Centauri.
 
 ## Mars-Relief, Tiangong und Hubble
 - Mars hat Berge und Täler (`bilder/mars-hoehe.jpg`, MOLA, etwa dreifach überzeichnet).

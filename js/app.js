@@ -2,6 +2,7 @@
 import { Szene } from './szene.js';
 import { planet, AE, PLANETEN } from './bahnen.js';
 import * as R from './rechnen.js';
+import { modell, sonnenpunkt } from './modelle.js';
 import { Himmel, WANDLER } from './himmel.js';
 import * as ISS from './iss.js';
 import { DRIN, sage, imBaukasten } from './baukasten.js';
@@ -11,7 +12,7 @@ const el = (name, was = {}, ...kinder) => { const e = document.createElement(nam
 const zahl = n => Math.round(n).toLocaleString('de-DE');
 const datum = ms => new Date(ms).toLocaleDateString('de-DE', { timeZone:'UTC', day:'numeric', month:'long', year:'numeric' });
 
-let daten, nach, fluege, bahnen, flug, szene;
+let stelleModell, daten, nach, fluege, bahnen, flug, szene;
 // modus: system | globus | flug | reise | schiff | himmel | live (ISS, Tiangong oder Hubble über der Erde). koerper: wessen Kugel, Flug, Reise oder Fahrzeug. wahl: das gewählte Ding
 let modus = null, koerper = null, wahl = null, zu = false;
 let tag = Date.now(), flugT = 0, reiseT = 0, laeuft = false, tempoSystem = 7, tempoFlug = 3600, tempoReise = 30, blick = 'alles';
@@ -47,6 +48,7 @@ function zeige(id, { getippt = false, ansicht = false } = {}) {
   else if (d.art === 'system' || d.bahn) setze('system');
   else if (fluege[z]) { if (!(modus === 'flug' && koerper === z && getippt)) setze('flug', z); }
   else if (ORTE(d)) { if (modus !== 'globus' || koerper !== AUF(d)) setze('globus', AUF(d)); else { szene.zuOrt(d); szene.markiere(z); } }
+  else if (d.art === 'modell') setze('modell', z);
   else if (d.art === 'mission') setze(bahnen[z] ? 'reise' : 'schiff', z);
   else if (d.art === 'fahrzeug') setze('schiff', z);
   else setze('globus', z);
@@ -62,6 +64,7 @@ function setze(neu, was = null) {
   if (neu === 'himmel') { if (jetzt) himmelT = Date.now(); himmel.stelle(himmelT, standort); stelleIss(); ISS.lade().then(() => { if (modus === 'himmel') stelleHimmel(); }); }
   else if (neu === 'live') { szene.live(was, ISS.SATS[was].name); stelleLive(true); ISS.lade().then(() => { if (modus === 'live') { stelleLive(true); male(); } }); }
   else if (neu === 'system') szene.system(tag);
+  else if (neu === 'modell') { stelleModell = modell(szene, was, standort); stelleModell(tag); }
   else if (neu === 'globus') szene.globus(nach.get(was), orte(was), wahl);
   else if (neu === 'schiff') szene.schau(nach.get(was).schiff);
   else if (neu === 'reise') {
@@ -79,7 +82,7 @@ function setze(neu, was = null) {
 const erzaehle = () => sage('gewaehlt', { id:P + wahl });
 const waehle = (id, was) => { zeige(id, was); erzaehle(); };
 
-const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', zwergplanet:'Zwergplanet', mond:'Mond', asteroid:'Asteroid', komet:'Komet', guertel:'Gürtel', fahrzeug:'Raumfahrzeug', begriff:'', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? ({ mond:' auf dem Mond', mars:' auf dem Mars', jupiter:' auf dem Jupiter' }[AUF(d)]) : d.bei ? ' von ' + name(d.bei) : ''));
+const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', zwergplanet:'Zwergplanet', mond:'Mond', asteroid:'Asteroid', komet:'Komet', guertel:'Gürtel', fahrzeug:'Raumfahrzeug', begriff:'', modell:'', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? ({ mond:' auf dem Mond', mars:' auf dem Mars', jupiter:' auf dem Jupiter' }[AUF(d)]) : d.bei ? ' von ' + name(d.bei) : ''));
 const zeile = d => [art(d), d.jahr].filter(Boolean).join(' · ');
 
 // ---------- Sternschnuppen ----------
@@ -88,6 +91,33 @@ const SCHAUER = [['quadrantiden', 'Quadrantiden', 1, 4, 3], ['lyriden', 'Lyriden
   ['orioniden', 'Orioniden', 10, 22, 3], ['leoniden', 'Leoniden', 11, 18, 3], ['geminiden', 'Geminiden', 12, 14, 1]];
 const naechsteSchauer = (ms, n) => [0, 1, 2].flatMap(j => SCHAUER.map(([id, name, m, t, h]) => ({ id, name, ms:new Date(new Date(ms).getFullYear() + j, m - 1, t, h).getTime() })))
   .filter(s => s.ms > ms - 12 * STUNDE).slice(0, n).map(s => { const hell = R.phase(s.ms).hell; return { ...s, mond:hell < .3 ? 'dunkler Himmel' : hell < .7 ? 'Mond stört etwas' : 'heller Mond stört' }; });
+
+// ---------- Bewegte Bilder ----------
+const MODELLE = ['tag-nacht', 'jahreszeiten', 'gezeiten'];
+// Zeitraum des Reglers, Schritt und Tempo beim Abspielen
+const LAUF = { 'tag-nacht':{ dauer:TAG, schritt:300000, tempo:2 * STUNDE }, jahreszeiten:{ dauer:365 * TAG, schritt:TAG, tempo:20 * TAG }, gezeiten:{ dauer:30 * TAG, schritt:STUNDE, tempo:8 * STUNDE } };
+const anfang = () => koerper === 'tag-nacht' ? new Date(tag).setHours(0, 0, 0, 0) : koerper === 'jahreszeiten' ? new Date(tag).setHours(12, 0, 0, 0) - (Math.floor((tag - new Date(new Date(tag).getFullYear(), 0, 1)) / TAG)) * TAG : Math.floor(tag / (30 * TAG)) * 30 * TAG;
+/** Wie lange die Sonne an diesem Tag über dem Horizont steht, in Minuten */
+function tageslaenge(ms, breite) {
+  const d = sonnenpunkt(ms).breite * Math.PI / 180, b = breite * Math.PI / 180;
+  const c = (Math.sin(-.833 * Math.PI / 180) - Math.sin(b) * Math.sin(d)) / (Math.cos(b) * Math.cos(d));
+  return Math.round(Math.acos(Math.min(1, Math.max(-1, c))) / Math.PI * 24 * 60);
+}
+function modellWerte() {
+  const dauer = m => `${Math.floor(m / 60)} Std. ${m % 60} Min.`, paar = [];
+  if (koerper === 'tag-nacht') {
+    const hoch = R.stelle('sonne', tag, standort).hoch;
+    paar.push([standort.name, hoch > -.8 ? 'Tag' : hoch > -6 ? 'Dämmerung' : 'Nacht'], ['Hell an diesem Tag', dauer(tageslaenge(tag, standort.breite))]);
+  } else if (koerper === 'jahreszeiten') {
+    const s = R.sonne(tag), e = 23.43929 * Math.PI / 180, l = (Math.atan2(s[1] * Math.cos(e) + s[2] * Math.sin(e), s[0]) * 180 / Math.PI + 360) % 360, n = Math.floor(l / 90);
+    const zeiten = ['Frühling', 'Sommer', 'Herbst', 'Winter'];
+    paar.push(['Im Norden', zeiten[n]], ['Im Süden', zeiten[(n + 2) % 4]], [`Hell in ${standort.name}`, dauer(tageslaenge(tag, standort.breite))]);
+  } else {
+    const p = R.phase(tag), w = p.winkel % 180, nah = Math.min(w, 180 - w);
+    paar.push(['Mond', p.name], ['Flut', nah < 30 ? 'Springflut: besonders hoch' : nah > 60 ? 'Nippflut: besonders niedrig' : 'zwischen Spring- und Nippflut'], ['Bild', 'Wasserberge stark überzeichnet']);
+  }
+  return paar.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)]);
+}
 
 // ---------- Karte ----------
 const stationen = () => modus === 'reise' ? (nach.get(koerper).stationen ?? []).map(([t, name]) => ({ t, name })) : flug.stationen;
@@ -117,10 +147,13 @@ function maleKarte() {
   if (modus === 'himmel') return karteHimmel(k);
   if (modus === 'live') return karteLive(k);
   // Erzählt wird in der Library (gleiche Kennung). Hier steht nur, was man gerade sieht.
-  const z = gezeigt(d);
-  if (d.zeigt) {
+  if (d.zeigt && modus !== 'modell') {
     teile.push(el('h1', {}, d.name), el('p', { class:'leise' }, `Zu sehen: ${d.beispiel ?? name(d.zeigt)}`));
     knopf(`${name(d.zeigt)} öffnen`, () => waehle(d.zeigt));
+  } else if (modus === 'modell') {
+    teile.push(el('h1', {}, d.name), el('dl', { id:'modellWerte' }, ...modellWerte()));
+    for (const i of MODELLE) if (i !== koerper) knopf(name(i), () => waehle(i));
+    knopf('Erde', () => waehle('erde'));
   } else if ((modus === 'flug' || modus === 'reise') && wahl === koerper) {
     const s = stationen()[stationNr()];
     teile.push(el('h1', {}, s?.name ?? d.name, ' ', s ? el('span', { class:'leise' }, d.name) : ''), el('p', { class:'leise', id:'werte' }, modus === 'flug' ? flugWerte() : reiseWerte()));
@@ -139,6 +172,8 @@ function maleKarte() {
     if (d.bei) knopf('Zu ' + name(d.bei), () => waehle(d.bei));
     for (const m of daten.dinge.filter(x => x.bei === d.id)) knopf(m.name, () => waehle(m.id));
     if (d.id === 'erde') knopf('Mond', () => waehle('mond'));
+    if (d.id === 'erde') for (const i of MODELLE) knopf(name(i), () => waehle(i));
+    if (d.id === 'mond') knopf('Gezeiten', () => waehle('gezeiten'));
     if (fluege[d.id] && modus !== 'flug') knopf('Flug ansehen', () => ansehen('flug', d.id));
     if (bahnen[d.id] && !(modus === 'reise' && koerper === d.id)) knopf('Reise ansehen', () => ansehen('reise', d.id));
     if (d.schiff && modus !== 'schiff' && !d.zeigt) knopf('Raumfahrzeug ansehen', () => ansehen('schiff', d.id));
@@ -158,9 +193,9 @@ function male() {
   maleKarte(); $('#karte').hidden = zu;
   for (const k of document.querySelectorAll('#arten button')) k.setAttribute('aria-pressed', k.dataset.id ? k.dataset.id === (modus === 'system' ? 'sonnensystem' : modus === 'globus' ? koerper : modus === 'himmel' ? 'sternbild' : '') : ['flug', 'reise', 'schiff', 'live'].includes(modus));
   const oben = modus === 'himmel';
-  $('#zeit').hidden = ['globus', 'schiff', 'live'].includes(modus); $('#blicke').hidden = modus !== 'flug'; $('#himmelwerk').hidden = !oben;
-  $('#tag').hidden = $('#heute').hidden = modus !== 'system' && !oben; $('#heute').textContent = oben ? 'Jetzt' : 'Heute';
-  $('#regler').hidden = $('#uhr').hidden = !zeitlich && !oben; $('#davor').hidden = $('#danach').hidden = !zeitlich;
+  $('#zeit').hidden = ['globus', 'schiff', 'live'].includes(modus); $('#tempo').hidden = modus === 'modell'; $('#blicke').hidden = modus !== 'flug'; $('#himmelwerk').hidden = !oben;
+  $('#tag').hidden = $('#heute').hidden = modus !== 'system' && modus !== 'modell' && !oben; $('#heute').textContent = oben ? 'Jetzt' : 'Heute';
+  $('#regler').hidden = $('#uhr').hidden = !zeitlich && !oben && modus !== 'modell'; $('#davor').hidden = $('#danach').hidden = !zeitlich;
   if (oben) $('#regler').setAttribute('aria-label', 'Uhrzeit');
   if (zeitlich) { const r = $('#regler'), [a, b] = modus === 'flug' ? [0, flug.ende] : grenzen(); r.min = a; r.max = b; r.step = modus === 'flug' ? 60 : .5; r.setAttribute('aria-label', modus === 'flug' ? 'Zeit im Flug' : 'Zeit der Reise'); }
   $('#tempo').replaceChildren(...(modus === 'flug' ? [[600, '10 Min./s'], [3600, '1 Std./s'], [21600, '6 Std./s']] : modus === 'reise' ? REISETEMPO : oben ? [[600000, '10 Min./s'], [STUNDE, '1 Std./s'], [TAG, '1 Tag/s']] : [[1, '1 Tag/s'], [7, '1 Woche/s'], [30, '1 Monat/s'], [365, '1 Jahr/s']])
@@ -178,7 +213,12 @@ function maleZeit() {
     $('#uhr').textContent = `${kurzTag(himmelT)} ${new Date(himmelT).getFullYear()}, ${uhrzeit(himmelT)} Uhr`;
     if (document.activeElement !== $('#tag')) $('#tag').value = [new Date(himmelT).getFullYear(), new Date(himmelT).getMonth() + 1, new Date(himmelT).getDate()].map(n => String(n).padStart(2, '0')).join('-');
   }
-  if (modus === 'system') { const t = new Date(tag).toISOString().slice(0, 10); if (document.activeElement !== $('#tag')) $('#tag').value = t; }
+  if (modus === 'modell') {
+    const r = $('#regler'), a = anfang(), l = LAUF[koerper]; r.min = a; r.max = a + l.dauer - l.schritt; r.step = l.schritt; r.value = tag; r.setAttribute('aria-label', 'Zeit');
+    $('#uhr').textContent = `${kurzTag(tag)} ${new Date(tag).getFullYear()}` + (koerper === 'jahreszeiten' ? '' : `, ${uhrzeit(tag)} Uhr`);
+    const w = $('#modellWerte'); if (w) w.replaceChildren(...modellWerte());
+  }
+  if (modus === 'system' || modus === 'modell') { const t = new Date(tag).toISOString().slice(0, 10); if (document.activeElement !== $('#tag')) $('#tag').value = t; }
   if (modus === 'flug' || modus === 'reise') {
     $('#regler').value = zeitpunkt();
     const z = new Date(modus === 'flug' ? (flug.start + flugT) * 1000 : reiseT * TAG);
@@ -192,7 +232,9 @@ function setzeFlug(t) { flugT = Math.min(flug.ende, Math.max(0, t)); szene.flugz
 function setzeReise(t) { const [a, b] = grenzen(); reiseT = Math.min(b, Math.max(a, t)); szene.reisezeit(reiseT); maleZeit(); if (nach.get(wahl).radius) maleKarte(); }
 const setzeZeit = t => modus === 'reise' ? setzeReise(t) : setzeFlug(t);
 const amEnde = () => modus === 'flug' ? flugT >= flug.ende : modus === 'reise' && reiseT >= grenzen()[1];
-function setzeTag(ms) { tag = Math.min(Date.UTC(2050, 11, 31), Math.max(Date.UTC(1800, 0, 1), ms)); szene.stelle(tag); maleZeit(); if (nach.get(wahl).radius) maleKarte(); }
+function setzeTag(ms) { tag = Math.min(Date.UTC(2050, 11, 31), Math.max(Date.UTC(1800, 0, 1), ms));
+  if (modus === 'modell') { stelleModell(tag); maleZeit(); return; }
+  szene.stelle(tag); maleZeit(); if (nach.get(wahl).radius) maleKarte(); }
 function springe(n) {
   const alle = stationen(); if (!alle.length) return;
   const s = alle[Math.min(alle.length - 1, Math.max(0, n))];
@@ -205,6 +247,7 @@ function lauf(jetzt) {
   if (!laeuft) { vorher = null; return; }
   const s = vorher === null ? 0 : Math.min(.1, (jetzt - vorher) / 1000); vorher = jetzt;
   if (modus === 'himmel') { setzeHimmel(himmelT + s * tempoHimmel); if ((kartenUhr += s) > .3) { kartenUhr = 0; maleKarte(); } }
+  else if (modus === 'modell') { tag += s * LAUF[koerper].tempo; stelleModell(tag); }
   else if (modus === 'system') { tag += s * tempoSystem * 86400000; szene.stelle(tag); if ((kartenUhr += s) > .3) { kartenUhr = 0; if (nach.get(wahl).radius) maleKarte(); } }
   else if (modus === 'flug' || modus === 'reise') { setzeZeit(zeitpunkt() + s * (modus === 'flug' ? tempoFlug : tempoReise)); if (amEnde()) laeuft = false; }
   maleZeit(); if (laeuft) requestAnimationFrame(lauf);
@@ -376,6 +419,7 @@ function setzeOrt(o) {
   standort = o; try { localStorage.setItem(ORT_SPEICHER, JSON.stringify(o)); } catch {}
   $('#ortwahl').close(); $('#ortmeldung').textContent = '';
   if (modus === 'himmel') { stelleHimmel(); male(); } else if (modus === 'live') { stelleLive(); male(); }
+  else if (modus === 'modell') { stelleModell = modell(szene, koerper, standort); stelleModell(tag); male(); }
 }
 $('#orte').append(...STAEDTE.map(([name, breite, laenge]) => el('button', { type:'button', onclick:() => setzeOrt({ name, breite, laenge }) }, name)));
 $('#hier').onclick = () => {
@@ -406,7 +450,7 @@ $('#tag').onchange = e => {
   setzeHimmel(alt.getTime()); maleKarte();
 };
 $('#heute').onclick = () => { if (modus !== 'himmel') return setzeTag(Date.now()); laeuft = false; jetzt = true; setzeHimmel(Date.now(), true); maleKarte(); };
-$('#regler').oninput = e => { laeuft = false; if (modus === 'himmel') { setzeHimmel(+e.target.value); maleKarte(); } else setzeZeit(+e.target.value); };
+$('#regler').oninput = e => { laeuft = false; if (modus === 'himmel') { setzeHimmel(+e.target.value); maleKarte(); } else if (modus === 'modell') setzeTag(+e.target.value); else setzeZeit(+e.target.value); };
 $('#davor').onclick = () => { const s = stationen()[stationNr()]; springe(s && zeitpunkt() > s.t + (modus === 'flug' ? 120 : 2) ? stationNr() : stationNr() - 1); };
 $('#danach').onclick = () => springe(stationNr() + 1);
 for (const k of $('#blicke').children) k.onclick = () => { blick = k.dataset.blick; szene.sieh(blick, flugT); maleBlicke(); };

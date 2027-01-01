@@ -8,12 +8,12 @@ import { schiff, flamme } from './schiffe.js';
 const V = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const RAD = Math.PI / 180, SCHIEFE = 23.43929 * RAD;
 const lader = new THREE.TextureLoader(), texturen = new Map();
-const bild = (datei, farbe = true) => {
+export const bild = (datei, farbe = true) => {
   if (!texturen.has(datei)) { const t = lader.load('bilder/' + datei, () => dispatchEvent(new Event('bild'))); if (farbe) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texturen.set(datei, t); }
   return texturen.get(datei);
 };
-const kugel = (r, mat, fein = 48) => new THREE.Mesh(new THREE.SphereGeometry(r, fein * 2, fein), mat);
-const linie = (punkte, farbe, deckung = 1) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(punkte), new THREE.LineBasicMaterial({ color:farbe, transparent:deckung < 1, opacity:deckung }));
+export const kugel = (r, mat, fein = 48) => new THREE.Mesh(new THREE.SphereGeometry(r, fein * 2, fein), mat);
+export const linie = (punkte, farbe, deckung = 1) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(punkte), new THREE.LineBasicMaterial({ color:farbe, transparent:deckung < 1, opacity:deckung }));
 /** Ort auf einer Kugel aus Breite und Länge, passend zu den Kartenbildern */
 export const aufKugel = (breite, laenge, r) => new THREE.Vector3(Math.cos(breite * RAD) * Math.cos(laenge * RAD), Math.sin(breite * RAD), -Math.cos(breite * RAD) * Math.sin(laenge * RAD)).multiplyScalar(r);
 function ring(r) {

@@ -36,6 +36,16 @@ pruefe('Begriffe aus dem Buch: Jedes Beispiel gibt es, als Ding oder als Punkt a
   const d = lies('daten/himmel.json').dinge, s = lies('daten/sterne.json'), ids = new Set([...d.map(x => x.id), ...Object.keys(s.orte), ...s.sterne.map(x => x[5]).filter(Boolean)]);
   for (const x of d.filter(x => x.art === 'begriff')) assert(ids.has(x.zeigt), x.id);
 });
+pruefe('Bewegte Bilder: Tag und Nacht, Jahreszeiten, Gezeiten; Regler und Abspielen', async p => {
+  await p.goto(ADR + '#himmel/tag-nacht'); await da(p);
+  for (const [id, wort] of [['tag-nacht', 'Hell an diesem Tag'], ['jahreszeiten', 'Im Norden'], ['gezeiten', 'Flut']]) {
+    await p.evaluate(id => location.hash = 'himmel/' + id, id); await steht(p, id, 'modell'); await p.locator('#karte dt', { hasText:wort }).first().waitFor();
+    const vorher = await p.locator('#uhr').textContent(); await p.locator('#los').click();
+    await p.waitForFunction(t => document.querySelector('#uhr').textContent !== t, vorher); await p.locator('#los').click();
+  }
+  await p.evaluate(() => location.hash = 'himmel/jahreszeiten'); await steht(p, 'jahreszeiten', 'modell'); await p.locator('#tag').fill('2027-07-15');
+  await p.locator('#karte dd', { hasText:'Sommer' }).first().waitFor();
+});
 pruefe('Apollo 11: Die Bahn passt zum Missionsbericht und läuft nie durch Erde oder Mond', async () => {
   const d = lies('daten/apollo11.json'), ort = (l, t) => { let i = l.findIndex(p => p[0] >= t); if (i < 1) i = 1; const a = l[i - 1], b = l[i], s = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * s); };
   const st = Object.fromEntries(d.stationen.map(s => [s.id, s.t])), mondab = t => Math.hypot(...ort(d.schiff, t).map((x, i) => x - ort(d.mond, t)[i])), erdab = t => Math.hypot(...ort(d.schiff, t));
