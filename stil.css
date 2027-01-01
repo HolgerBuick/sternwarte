@@ -15,6 +15,7 @@ header .hb-name { pointer-events:auto; color:#eef2fb; text-shadow:0 1px 4px #000
 #schilder { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .schild { position:absolute; left:0; top:0; min-height:0; padding:1px 6px; border:0; border-radius:8px; background:#05070db0; color:#eef2fb; font-size:12px; line-height:1.4; white-space:nowrap; pointer-events:auto; }
 .schild.krater { color:#b9c3da; font-style:italic; }
+.schild.ortsname { color:#c9d2e8; font-style:italic; font-size:11px; background:#05070d80; pointer-events:none; }
 .schild.schiff { color:#7fe9df; }
 .schild.gewaehlt { background:#1ad9ff; color:#04222b; font-style:normal; }
 footer { position:fixed; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events:none; }

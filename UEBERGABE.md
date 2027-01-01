@@ -1,5 +1,10 @@
 # Übergabe
 
+## Stand (1.1.2027, Monde und Pluto)
+- Pluto (auch mit Bahn im Sonnensystem) und neun Monde (`bei` = Mutterkörper), erreichbar über die Karte des Planeten und die Suche. Deimos und Titania fehlen: keine vollständige Karte gefunden.
+- Ortsnamen auf den Kugeln (`daten/namen.json`) sind nur Beschriftung, keine Dinge.
+- Karten in 1024 Punkten Breite; schärfere lägen bei `planetarymaps.usgs.gov` (nicht freigegeben).
+
 ## Stand (1.1.2027, Himmel und ISS)
 - Reiter „Himmel“ (`sternbild`): 2D-Karte (`js/himmel.js`), Rechnungen in `js/rechnen.js` (Mond, Phasen, Finsternisse, Auf- und Untergang; gegen Horizons geprüft). Sterne: `daten/sterne.json` aus `build/sterne.py`.
 - ISS (`js/iss.js`): Bahndaten von CelesTrak, höchstens alle 2 Stunden, gelten 10 Tage um ihren Zeitpunkt. `tests/iss.json` ist eine feste Antwort für die Prüfungen.
@@ -24,9 +29,9 @@ Schritt 1 ist fertig: Sonnensystem, alle Planeten und der Mond aus der Nähe, La
 Reihenfolge ist ein Vorschlag.
 
 ### Schritt 2: Oberflächen und Missionen
-- Mars mit Relief (die Landestellen sind da); Merkur mit Orten.
+- Mars mit Relief (die Landestellen sind da).
 - Beim Heranfahren schärfere Kacheln für Mond und Mars (`trek.nasa.gov`), z. B. das Tranquility-Tal um Apollo 11.
-- Die großen Monde: Io, Europa, Ganymed, Kallisto, Titan; Phobos und Deimos; Pluto.
+- Deimos und Titania, sobald es Karten gibt; schärfere Mondkarten.
 - Apollo genauer: Spaziergang am Landeplatz, Fotos der NASA (frei), Funkzitate.
 - Reisen: an Vorbeiflügen nah heranfahren (Jupiter, Saturn mit Monden).
 
@@ -44,4 +49,4 @@ Reihenfolge ist ein Vorschlag.
 - Namen am Mondrand weniger gedrängt.
 
 ## Für die Cloud-Sitzung
-In der Umgebung sind dafür freigegeben: `ssd.jpl.nasa.gov`, `celestrak.org`, `svs.gsfc.nasa.gov`, `assets.science.nasa.gov`, `trek.nasa.gov`, `www.solarsystemscope.com`.
+In der Umgebung sind dafür freigegeben: `ssd.jpl.nasa.gov`, `celestrak.org`, `svs.gsfc.nasa.gov`, `assets.science.nasa.gov`, `trek.nasa.gov`, `www.solarsystemscope.com`, `astrogeology.usgs.gov`, `planetarynames.wr.usgs.gov`, `eclipse.gsfc.nasa.gov`.

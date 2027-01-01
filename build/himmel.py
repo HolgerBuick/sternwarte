@@ -18,6 +18,13 @@ ding('mond', 'Mond', 'mond', ['Moon', 'Erdmond'], radius=1737, bild='mond')
 for id, name, en, r in [('mars', 'Mars', 'Mars', 3390), ('jupiter', 'Jupiter', 'Jupiter', 69911), ('saturn', 'Saturn', 'Saturn', 58232), ('uranus', 'Uranus', 'Uranus', 25362), ('neptun', 'Neptun', 'Neptune', 24622)]:
     ding(id, name, 'planet', [en], radius=r, bild=id)
 
+# ---------- Große Monde und Pluto ----------
+ding('pluto', 'Pluto', 'zwergplanet', ['Zwergplanet'], radius=1188, bild='pluto', sicht=180)
+for id, name, bei, r, auch in [('phobos', 'Phobos', 'mars', 11, []), ('io', 'Io', 'jupiter', 1822, []), ('europa-mond', 'Europa', 'jupiter', 1561, ['Jupitermond Europa']),
+    ('ganymed', 'Ganymed', 'jupiter', 2634, ['Ganymede']), ('kallisto', 'Kallisto', 'jupiter', 2410, ['Callisto']), ('enceladus', 'Enceladus', 'saturn', 252, []),
+    ('titan', 'Titan', 'saturn', 2575, []), ('triton', 'Triton', 'neptun', 1353, []), ('charon', 'Charon', 'pluto', 606, [])]:
+    ding(id, name, 'mond', auch, radius=r, bild=id, bei=bei, sicht=180 if id == 'charon' else None)
+
 # ---------- Missionen ----------
 GRUPPEN = []
 def gruppe(id, name): GRUPPEN.append([id, name, []])

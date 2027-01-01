@@ -113,8 +113,13 @@ export class Szene {
       p.add(punkt); this.schild(o.id, p, 0); this.ziele.at(-1).vorn = true;
       this.ziele.at(-1).e.classList.toggle('gewaehlt', o.id === gewaehlt); this.ziele.at(-1).e.classList.toggle('krater', o.art === 'krater');
     }
+    // Amtliche Namen der Landschaften (daten/namen.json): nur zu lesen, nicht anzutippen
+    for (const [text, breite, laenge] of this.ortsnamen?.[ding.id] ?? []) {
+      const p = new THREE.Object3D(); p.position.copy(aufKugel(breite, laenge, 1.02)); k.add(p);
+      this.schild('name:' + text, p, 0, text); const z = this.ziele.at(-1); z.vorn = true; z.e.classList.add('ortsname'); z.e.onclick = null; z.e.tabIndex = -1;
+    }
     const g = orte.find(o => o.id === gewaehlt);
-    this.blick(new THREE.Vector3(), ding.id === 'saturn' ? 8 : 3.6, g ? aufKugel(g.breite, g.laenge, 1) : new THREE.Vector3(1, ding.id === 'saturn' ? .45 : .12, .15));
+    this.blick(new THREE.Vector3(), ding.id === 'saturn' ? 8 : 3.6, g ? aufKugel(g.breite, g.laenge, 1) : ding.sicht !== undefined ? aufKugel(12, ding.sicht, 1) : new THREE.Vector3(1, ding.id === 'saturn' ? .45 : .12, .15));
     this.griff.minDistance = 1.25; this.griff.maxDistance = 14;
   }
   /** Dreht zu einem Ort auf der Kugel (nur, wenn die Wahl von außen kommt) */

@@ -1,6 +1,6 @@
 // Bedienung: verbindet Daten, Ansicht und Adresse.
 import { Szene } from './szene.js';
-import { planet, AE } from './bahnen.js';
+import { planet, AE, PLANETEN } from './bahnen.js';
 import * as R from './rechnen.js';
 import { Himmel, WANDLER } from './himmel.js';
 import * as ISS from './iss.js';
@@ -68,14 +68,14 @@ function setze(neu, was = null) {
   } else { flug = fluege[was]; flugT = 0; blick = 'erde'; letzteStation = -1; szene.flug(flug); szene.flugzeit(flugT); }
   male(); szene.groesse();
   if (neu === 'flug') szene.sieh(blick, flugT), maleBlicke();
-  else if (neu === 'globus') { const d = nach.get(wahl); d && ORTE(d) && AUF(d) === was ? szene.zuOrt(d) : szene.blick(szene.griff.target.clone(), was === 'saturn' ? 8 : 3.6, szene.kamera.position.clone()); }
+  else if (neu === 'globus') { const d = nach.get(wahl); d && ORTE(d) && AUF(d) === was ? szene.zuOrt(d) : nach.get(was).sicht !== undefined || szene.blick(szene.griff.target.clone(), was === 'saturn' ? 8 : 3.6, szene.kamera.position.clone()); }
   else if (neu === 'system') szene.blick(szene.griff.target.clone(), 70, szene.kamera.position.clone());
 }
 // Von der Person gewählt: die umgebende Seite erfährt es
 const erzaehle = () => sage('gewaehlt', { id:P + wahl });
 const waehle = (id, was) => { zeige(id, was); erzaehle(); };
 
-const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', mond:'Mond', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? (AUF(d) === 'mars' ? ' auf dem Mars' : ' auf dem Mond') : ''));
+const art = d => ({ himmel:'', sternbild:'Sternbild', fixstern:'Stern', nebel:'Deep-Sky-Objekt', ereignis:'Am Himmel', system:'', stern:'Stern', planet:'Planet', zwergplanet:'Zwergplanet', mond:'Mond', flug:'Flug zum Mond', mission:'Mission', landung:'Landung', krater:'Krater', gegend:'Landschaft' }[d.art] + (['landung', 'krater', 'gegend'].includes(d.art) ? (AUF(d) === 'mars' ? ' auf dem Mars' : ' auf dem Mond') : d.bei ? ' von ' + name(d.bei) : ''));
 const zeile = d => [art(d), d.jahr].filter(Boolean).join(' · ');
 
 // ---------- Karte ----------
@@ -114,12 +114,15 @@ function maleKarte() {
   } else {
     teile.push(el('h1', {}, d.name));
     if (d.art !== 'system') teile.push(el('p', { class:'leise' }, modus === 'schiff' && ORTE(d) ? `${zeile(d)} · Raumfahrzeug` : zeile(d)));
-    if (d.radius && d.id !== 'sonne' && d.id !== 'mond') {
+    if (PLANETEN.includes(d.id)) {
       const p = planet(d.id, tag), e = planet('erde', tag), werte = [['Abstand zur Sonne', mio(p)]];
       if (d.id !== 'erde') werte.push(['Abstand zur Erde', mio(p.map((x, i) => x - e[i]))]);
       teile.push(el('dl', {}, ...werte.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])));
     }
     if (d.radius && !(modus === 'globus' && koerper === d.id)) knopf('Aus der Nähe ansehen', () => zeige(d.id, { getippt:true, ansicht:true }));
+    if (d.bei) knopf('Zu ' + name(d.bei), () => waehle(d.bei));
+    for (const m of daten.dinge.filter(x => x.bei === d.id)) knopf(m.name, () => waehle(m.id));
+    if (d.id === 'erde') knopf('Mond', () => waehle('mond'));
     if (fluege[d.id] && modus !== 'flug') knopf('Flug ansehen', () => ansehen('flug', d.id));
     if (bahnen[d.id] && !(modus === 'reise' && koerper === d.id)) knopf('Reise ansehen', () => ansehen('reise', d.id));
     if (d.schiff && modus !== 'schiff') knopf('Raumfahrzeug ansehen', () => ansehen('schiff', d.id));
@@ -419,11 +422,12 @@ const passeAn = () => document.documentElement.classList.toggle('klein-drin', kl
 passeAn(); addEventListener('resize', passeAn);
 try {
   const hol = async f => { const a = await fetch('daten/' + f); if (!a.ok) throw Error(f); return a.json(); };
-  let apollo, a1, a2, sterne;
-  [daten, apollo, a1, a2, bahnen, sterne] = await Promise.all(['himmel', 'apollo11', 'artemis1', 'artemis2', 'bahnen', 'sterne'].map(f => hol(f + '.json')));
+  let apollo, a1, a2, sterne, ortsnamen;
+  [daten, apollo, a1, a2, bahnen, sterne, ortsnamen] = await Promise.all(['himmel', 'apollo11', 'artemis1', 'artemis2', 'bahnen', 'sterne', 'namen'].map(f => hol(f + '.json')));
   fluege = { 'apollo-11':{ ...apollo, id:'apollo-11' }, 'artemis-1':{ ...a1, id:'artemis-1' }, 'artemis-2':{ ...a2, id:'artemis-2' } };
   nach = new Map(daten.dinge.map(d => [d.id, d])); finde = hbRegister(daten.dinge, d => [d.name, ...d.auch]);
   szene = new Szene($('#buehne'), { rand:() => ({ oben:kleinDrin() ? 44 : 60, unten:innerWidth >= 900 ? 8 : $('footer').offsetHeight + 8 }), getippt:id => waehle(id, { getippt:true }), namen:name });
+  szene.ortsnamen = ortsnamen;
   szene.radien = Object.fromEntries(daten.dinge.filter(d => d.radius).map(d => [d.id, d.radius]));
   himmel = new Himmel($('#buehne'), sterne, { rand:() => ({ oben:kleinDrin() ? 44 : 60, unten:innerWidth >= 900 ? 8 : $('footer').offsetHeight + 8 }), getippt:amHimmelGetippt });
   maleListe();

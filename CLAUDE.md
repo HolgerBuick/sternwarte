@@ -13,7 +13,7 @@
 
 ## Code
 - Statische Seite (GitHub Pages), nichts wird zur Laufzeit gebaut. `index.html`, `stil.css`, `js/`, `lib/` (three.js).
-- `daten/` ist erzeugt, nie von Hand ändern: `python3 build/himmel.py` (Dinge, Missionen, Stationen), danach `python3 build/bahnen.py` (Bahnen der Sonden und von Artemis, von JPL Horizons), `python3 build/apollo.py` (Apollo 11, dauert Minuten), `python3 build/bilder.py` (Oberflächenbilder), `python3 build/sterne.py` (Sterne und Sternbilder).
+- `daten/` ist erzeugt, nie von Hand ändern: `python3 build/himmel.py` (Dinge, Missionen, Stationen), danach `python3 build/bahnen.py` (Bahnen der Sonden und von Artemis, von JPL Horizons), `python3 build/apollo.py` (Apollo 11, dauert Minuten), `python3 build/bilder.py` (Oberflächenbilder), `python3 build/namen.py` (Ortsnamen auf den Kugeln), `python3 build/sterne.py` (Sterne und Sternbilder).
 - `aussehen.js`, `menue.js`, `stand.js` werden nicht kopiert, sondern aus `/baukasten/` geladen (Tests: Ordner `../baukasten`). Was auf alle Geräte mitgeht, steht in `stand.js` im Verzeichnis; neue Schlüssel dort eintragen.
 - Bei neuen Dateien: Liste und Nummer in `sw.js`. Ändert sich das Skript für die Importmap in `index.html`, auch dessen Prüfsumme in der CSP.
 

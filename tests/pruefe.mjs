@@ -111,6 +111,21 @@ pruefe('ISS ohne Netz: kein Fehler, nur ein Hinweis', async p => {
   await p.route('https://celestrak.org/**', r => r.fulfill({ status:200, contentType:'text/plain', headers:{ 'access-control-allow-origin':'*' }, body:'No GP data found' }));
   await dunkel(p, '#himmel/iss'); await p.getByRole('button', { name:'Wo ist sie gerade?' }).click(); await p.getByText('Ohne Netz sind keine aktuellen Bahndaten da.').waitFor();
 });
+pruefe('Große Monde und Pluto: über den Planeten erreichbar, mit Karte und Ortsnamen', async p => {
+  await p.goto(ADR + '#himmel/jupiter'); await da(p);
+  await p.locator('#karte').getByRole('button', { name:'Io', exact:true }).click();
+  await p.waitForFunction(() => sternwarte.koerper === 'io');
+  assert.match(await p.locator('#karte').innerText(), /Mond von Jupiter/);
+  await p.locator('.schild.ortsname', { hasText:'Pele' }).waitFor({ state:'attached' });
+  await p.getByRole('button', { name:'Zu Jupiter' }).click();
+  await p.waitForFunction(() => sternwarte.wahl === 'jupiter');
+  const dinge = lies('daten/himmel.json').dinge;
+  for (const d of dinge.filter(d => d.bild)) assert(existsSync(new URL('bilder/' + d.bild + '.jpg', WURZEL)), 'Bild fehlt: ' + d.id);
+  for (const [id, namen] of Object.entries(lies('daten/namen.json'))) { assert(dinge.some(d => d.id === id), id); for (const [n, b, l] of namen) assert(n && Math.abs(b) <= 90 && Math.abs(l) <= 180, n); }
+  await p.evaluate(() => location.hash = '#himmel/pluto');
+  await p.waitForFunction(() => sternwarte.koerper === 'pluto');
+  await p.locator('.schild.ortsname', { hasText:'Sputnik Planitia' }).waitFor({ state:'attached' });
+});
 pruefe('Start: Sonnensystem, keine Fehler, nichts ragt heraus', async p => {
   await p.goto(ADR); await da(p); await steht(p, 'sonnensystem', 'system'); await titel(p, 'Sonnensystem');
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
