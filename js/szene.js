@@ -50,6 +50,7 @@ export class Szene {
     this.kamera = new THREE.PerspectiveCamera(40, 1, .001, 20000);
     this.griff = new OrbitControls(this.kamera, this.r.domElement);
     this.griff.enableDamping = true; this.griff.dampingFactor = .12; this.griff.zoomSpeed = 2.2; this.griff.enablePan = false;
+    this.drehen = hbDrehen.kamera(this.griff); // frei drehen, in allen Apps gleich
     this.griff.addEventListener('change', () => this.male());
     let ab = null;
     this.r.domElement.addEventListener('pointerdown', e => ab = [e.clientX, e.clientY]);
@@ -400,6 +401,8 @@ export class Szene {
   // ---------- gemeinsam ----------
   enge() { const { clientWidth:b, clientHeight:h } = this.r.domElement, r = this.rand(); return Math.max(1, 1.05 * (h - r.oben - r.unten > 0 ? h / (h - r.oben - r.unten) : 1), .95 * h / b); }
   blick(mitte, abstand, richtung) {
+    // Bleibt die Blickrichtung, bleibt auch, wie weit gekippt ist; ein neuer Blick steht aufrecht
+    if (richtung.angleTo(this.kamera.position.clone().sub(this.griff.target)) > 1e-3) this.drehen.aufrecht();
     this.griff.target.copy(mitte); this.kamera.position.copy(mitte).addScaledVector(richtung.clone().normalize(), abstand * this.enge());
     this.griff.update(); this.male();
   }
